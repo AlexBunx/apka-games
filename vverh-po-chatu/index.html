@@ -58,28 +58,39 @@
   .btn { border: none; border-radius: 14px; padding: 15px 40px; font-size: 17px; font-weight: 700; background: var(--accent); color: var(--accent-text); }
   .btn.ghost { background: var(--bg2); color: var(--text); padding: 12px 28px; font-size: 15px; }
   .hidden { display: none !important; }
+  #pause { background: rgba(20,24,28,.82); }
+  .btn { min-height: 48px; }
+  .hudL { display: flex; align-items: center; gap: 8px; }
+  #pauseBtn { pointer-events: auto; width: 44px; height: 44px; border: none; border-radius: 14px; background: rgba(0,0,0,.28);
+    color: #fff; font-size: 14px; font-weight: 900; letter-spacing: -2px; padding: 0; }
+  .opts { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 320px; }
+  .opts label { display: flex; justify-content: space-between; align-items: center; background: var(--bg2); border-radius: 14px;
+    padding: 0 16px; min-height: 52px; font-size: 16px; }
+  .opts input[type=checkbox] { width: 26px; height: 26px; accent-color: var(--accent); }
+  .opts select { font-size: 15px; padding: 8px; border-radius: 10px; border: none; background: var(--bg); color: var(--text); }
 </style>
 </head>
 <body>
 <div id="app">
   <canvas id="cv"></canvas>
-  <div class="hud"><div id="score">0</div><div id="weapon"></div><div id="lives"></div></div>
-  <div class="hint" id="hint"><span>Веди пальцем влево-вправо · жми 🔫</span></div>
+  <div class="hud"><div class="hudL"><button id="pauseBtn" aria-label="pause">❚❚</button><div id="score">0</div></div><div id="weapon"></div><div id="lives"></div></div>
+  <div class="hint" id="hint"><span data-i="hint"></span></div>
   <button id="fire">🔫</button>
 
   <div class="screen" id="start">
     <div class="heroDemo"></div>
-    <h1>Вверх по чату</h1>
-    <p>Переписка разрослась на 3000 сообщений. Прыгай по ним наверх и расстреливай всё, что бесит.</p>
+    <h1 data-i="title"></h1>
+    <p data-i="intro"></p>
     <div class="how">
-      <b>👆</b><span>веди пальцем, чтобы бежать</span>
-      <b>🔫</b><span>стреляй по сообщениям и фото</span>
-      <b>🟥</b><span>красные сообщения кусаются, их только сбивать</span>
-      <b>⚠️</b><span>сбитое сообщение больше не держит</span>
-      <b>🎁</b><span>из сбитых выпадает оружие: 💥 🌀 ⚡ 🚀</span>
+      <b>👆</b><span data-i="how1"></span>
+      <b>🔫</b><span data-i="how2"></span>
+      <b>🟥</b><span data-i="how3"></span>
+      <b>⚠️</b><span data-i="how4"></span>
+      <b>🎁</b><span data-i="how5"></span>
     </div>
     <p id="bestStart"></p>
-    <button class="btn" id="play">Поехали</button>
+    <button class="btn" id="play" data-i="play"></button>
+    <button class="btn ghost" id="setFromStart" data-i="settings"></button>
   </div>
 
   <div class="screen hidden" id="over">
@@ -87,8 +98,26 @@
     <div class="big" id="final">0</div>
     <p id="overStats"></p>
     <p id="bestOver"></p>
-    <button class="btn" id="again">Ещё раз</button>
-    <button class="btn ghost" id="share">Похвастаться</button>
+    <button class="btn" id="again" data-i="again"></button>
+    <button class="btn ghost" id="share" data-i="share"></button>
+  </div>
+
+  <div class="screen hidden" id="pause">
+    <h1 data-i="paused"></h1>
+    <button class="btn" id="resume" data-i="resume"></button>
+    <button class="btn ghost" id="setFromPause" data-i="settings"></button>
+    <button class="btn ghost" id="toMenu" data-i="menu"></button>
+  </div>
+
+  <div class="screen hidden" id="settings">
+    <h1 data-i="settings"></h1>
+    <div class="opts">
+      <label><span data-i="sound"></span><input type="checkbox" id="optSound"></label>
+      <label><span data-i="vibro"></span><input type="checkbox" id="optVibro"></label>
+      <label><span data-i="lang"></span>
+        <select id="optLang"><option value="auto" data-i="auto"></option><option value="ru">Русский</option><option value="en">English</option></select></label>
+    </div>
+    <button class="btn" id="setDone" data-i="done"></button>
   </div>
 </div>
 
@@ -97,7 +126,50 @@
 const tg = window.Telegram && window.Telegram.WebApp;
 const inTg = !!(tg && tg.initData);
 if (tg) { tg.ready(); tg.expand(); try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {} }
-const haptic = (s) => { try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(s); } catch (e) {} };
+// ---------- настройки (GAME_DESIGN: ответ 33) ----------
+const SET_KEY = 'vverh_settings';
+const SET = Object.assign({ sound: true, vibro: true, lang: 'auto' }, JSON.parse(localStorage.getItem(SET_KEY) || '{}'));
+function saveSettings() {
+  const v = JSON.stringify(SET); localStorage.setItem(SET_KEY, v);
+  try { if (tg && tg.CloudStorage && tg.isVersionAtLeast('6.9')) tg.CloudStorage.setItem(SET_KEY, v); } catch (e) {}
+}
+// ---------- язык: RU/EN, автоопределение по языку Telegram (ответ 4) ----------
+const RU_LIKE = ['ru', 'uk', 'be', 'kk', 'uz', 'ky', 'tg', 'hy', 'az', 'ka'];
+function autoLang() {
+  const code = ((tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code) || navigator.language || 'en').slice(0, 2).toLowerCase();
+  return RU_LIKE.includes(code) ? 'ru' : 'en';
+}
+let LANG = SET.lang === 'auto' ? autoLang() : SET.lang;
+const TXT = {
+  ru: { title: 'Вверх по чату', intro: 'Переписка разрослась на 3000 сообщений. Прыгай по ним наверх и расстреливай всё, что бесит.',
+    how1: 'веди пальцем, чтобы бежать', how2: 'стреляй по сообщениям и фото', how3: 'красные сообщения кусаются, их только сбивать',
+    how4: 'сбитое сообщение больше не держит', how5: 'из сбитых выпадает оружие: 💥 🌀 ⚡ 🚀', play: 'Поехали', again: 'Ещё раз',
+    share: 'Похвастаться', settings: 'Настройки', paused: 'Пауза', resume: 'Продолжить', menu: 'В меню', sound: 'Звук',
+    vibro: 'Вибрация', lang: 'Язык', auto: 'Авто', done: 'Готово', hint: 'Веди пальцем влево-вправо · жми огонь',
+    best: 'Рекорд', fell: 'Улетел вниз', killed: 'Тебя добили сообщения', stats: (h, k) => `Высота ${h} · сбито бесячих: ${k}`,
+    brag: (h, s) => `Я пролез на ${h} сообщений вверх и набрал ${s} очков 💬🔫 Обгонишь?`, typing: 'печатает', ouch: 'ай!',
+    start: 'Начало переписки', sec: 'с',
+    sky: ['☀️ Утро', '🌤️ День', '🌇 Вечер', '🌙 Ночь', '🌌 Глубокая ночь'],
+    weapons: { pistol: 'Пистолет', shotgun: 'Дробовик', smg: 'Автомат', laser: 'Лазер', rocket: 'Ракеты' } },
+  en: { title: 'Chat Climber', intro: 'The chat has grown to 3000 messages. Jump up them and shoot down everything that annoys you.',
+    how1: 'slide your finger to run', how2: 'shoot messages and photos', how3: 'red messages bite, shoot them down',
+    how4: 'a shot message no longer holds you', how5: 'shot messages drop weapons: 💥 🌀 ⚡ 🚀', play: 'Play', again: 'Again',
+    share: 'Brag', settings: 'Settings', paused: 'Paused', resume: 'Resume', menu: 'Menu', sound: 'Sound',
+    vibro: 'Vibration', lang: 'Language', auto: 'Auto', done: 'Done', hint: 'Slide left-right · hold fire',
+    best: 'Best', fell: 'You fell down', killed: 'The messages got you', stats: (h, k) => `Height ${h} · annoying ones shot: ${k}`,
+    brag: (h, s) => `I climbed ${h} messages up and scored ${s} 💬🔫 Can you beat me?`, typing: 'typing', ouch: 'ouch!',
+    start: 'Chat started', sec: 's',
+    sky: ['☀️ Morning', '🌤️ Day', '🌇 Evening', '🌙 Night', '🌌 Deep night'],
+    weapons: { pistol: 'Pistol', shotgun: 'Shotgun', smg: 'SMG', laser: 'Laser', rocket: 'Rockets' } },
+};
+const L = k => TXT[LANG][k];
+function applyLang() {
+  LANG = SET.lang === 'auto' ? autoLang() : SET.lang;
+  document.documentElement.lang = LANG; document.title = L('title');
+  document.querySelectorAll('[data-i]').forEach(el => { el.textContent = L(el.dataset.i); });
+  if (typeof showBest === 'function') showBest();
+}
+const haptic = (s) => { if (!SET.vibro) return; try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(s); } catch (e) {} };
 const cssVar = (n, f) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || f;
 
 // ================= Канвас =================
@@ -139,12 +211,16 @@ function makeHeroGlow() {
 }
 
 // ================= Контент чата =================
-const PHRASES = ['Привет!', 'Ты где?', 'ок', 'Скинь фото', 'Купи хлеба', 'Созвон в 10', 'ахахах',
+const CONTENT = { ru: {}, en: {} };
+CONTENT.ru.PHRASES = ['Привет!', 'Ты где?', 'ок', 'Скинь фото', 'Купи хлеба', 'Созвон в 10', 'ахахах',
   'Ну такое', 'Я уже выхожу', 'Кто брал зарядку?', 'Посмотри потом', '+', 'Норм', 'Завтра?',
   'Через 5 минут буду', 'Ты видел это?', 'Спасибо!', 'Ладно', 'Ну ты даёшь', 'Сколько с меня?'];
+CONTENT.en.PHRASES = ['Hi!', 'Where are you?', 'ok', 'Send a pic', 'Buy bread', 'Call at 10', 'lol', 'Meh', 'Leaving now',
+  'Who took the charger?', 'Check later', '+', 'Fine', 'Tomorrow?', 'Be there in 5', 'Did you see this?', 'Thanks!', 'Alright',
+  'No way', 'How much do I owe?'];
 const STICKERS = ['😂', '🐈', '👍', '🔥', '🙈', '🥲', '🤡', '🍕'];
 const PHOTOS = ['🏔️', '🐈', '🍕', '🏖️', '🐶', '🎂', '🚗', '🌅'];
-const ENEMIES = [
+CONTENT.ru.ENEMIES = [
   { who: 'Начальник', text: 'Срочно! На минутку' },
   { who: 'Спам', text: 'Вы выиграли iPhone' },
   { who: 'Банк', text: 'Одобрен кредит 0%' },
@@ -152,8 +228,17 @@ const ENEMIES = [
   { who: 'Бывший', text: 'Привет, как дела?)' },
   { who: 'Курьер', text: 'Буду с 9 до 21' },
 ];
-const NAMES = [['Мама', '#e17076'], ['Вася', '#7bc862'], ['Лена', '#65aadd'], ['Дима', '#a695e7'], ['Оля', '#ee7aae'], ['Серёга', '#6ec9cb'], ['Бабушка', '#faa774']];
-const DATES = ['Вчера', 'Сегодня', 'Понедельник', '12 ноября', 'Пятница', '31 декабря', 'Суббота'];
+CONTENT.en.ENEMIES = [
+  { who: 'Boss', text: 'Urgent! Got a minute?' }, { who: 'Spam', text: 'You won an iPhone' },
+  { who: 'Bank', text: 'Loan approved at 0%' }, { who: 'Building chat', text: 'Who parked at door 3?!' },
+  { who: 'Ex', text: 'Hey, how are you?)' }, { who: 'Courier', text: 'Arriving 9am to 9pm' },
+];
+CONTENT.ru.NAMES = [['Мама', '#e17076'], ['Вася', '#7bc862'], ['Лена', '#65aadd'], ['Дима', '#a695e7'], ['Оля', '#ee7aae'], ['Серёга', '#6ec9cb'], ['Бабушка', '#faa774']];
+CONTENT.en.NAMES = [['Mom', '#e17076'], ['Mike', '#7bc862'], ['Lena', '#65aadd'], ['Dan', '#a695e7'], ['Olivia', '#ee7aae'], ['Sam', '#6ec9cb'], ['Grandma', '#faa774']];
+CONTENT.ru.DATES = ['Вчера', 'Сегодня', 'Понедельник', '12 ноября', 'Пятница', '31 декабря', 'Суббота'];
+CONTENT.en.DATES = ['Yesterday', 'Today', 'Monday', 'November 12', 'Friday', 'December 31', 'Saturday'];
+let PHRASES, ENEMIES, NAMES, DATES;
+function useContent() { ({ PHRASES, ENEMIES, NAMES, DATES } = CONTENT[LANG]); }
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -163,7 +248,7 @@ function makeBubble(y, opts = {}) {
   const side = opts.side || (Math.random() < 0.5 ? 'in' : 'out');
   let b;
   if (opts.kind === 'system') {
-    const text = opts.text || 'Начало переписки';
+    const text = opts.text || L('start');
     ctx.font = '600 13px -apple-system, Segoe UI, Roboto, sans-serif';
     b = { kind: 'system', w: ctx.measureText(text).width + 36, h: 28, hp: 999, text };
     b.x = (VW - b.w) / 2;
@@ -215,7 +300,7 @@ const DROPS = ['shotgun', 'smg', 'laser', 'rocket'];
 const G = 2000, JUMP = 940, MOVE = 420;
 let S;   // состояние раунда
 function reset() {
-  readColors();
+  readColors(); useContent();
   S = {
     running: true, t: 0, camY: 0, score: 0, kills: 0, shot: 0, lives: 3, inv: 0,
     p: { x: VW / 2 - 11, y: VH - 120, w: 22, h: 34, vx: 0, vy: -JUMP, face: 1 },
@@ -284,6 +369,7 @@ function hideHint() { clearTimeout(hintTimer); document.getElementById('hint').s
 // ================= Звук =================
 let ac;
 function sfx(type) {
+  if (!SET.sound) return;
   try {
     ac = ac || new (window.AudioContext || window.webkitAudioContext)();
     const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
@@ -430,8 +516,8 @@ function update(dt) {
       S.lives--; S.inv = 1.4; S.shake = .35; haptic('heavy'); sfx('hurt');
       p.vy = Math.max(p.vy, 200);
       shatter(e, 30); e.dead = true;
-      floatText(p.x, p.y, 'ай!', C.bad);
-      if (S.lives <= 0) return gameOver('Тебя добили сообщения');
+      floatText(p.x, p.y, L('ouch'), C.bad);
+      if (S.lives <= 0) return gameOver(L('killed'));
     }
   }
   // подбор оружия
@@ -452,7 +538,7 @@ function update(dt) {
       // новое сообщение той же стороны и не выше старого, чтобы не налезть на соседей (critic #1)
       let nb, tries = 0;
       do nb = makeBubble(0, { side: r.side }); while (nb.h > r.h + 1 && ++tries < 20);
-      nb.h = Math.min(nb.h, r.h); nb.y = r.y - nb.h; nb.pop = 1;
+      nb.h = Math.min(nb.h, r.h); nb.y = r.y - r.h; nb.pop = 1;   // верх там же, где был: шаг лестницы не растёт
       S.bubbles.push(nb); S.respawn.splice(i, 1);
     }
   }
@@ -473,7 +559,7 @@ function update(dt) {
   S.respawn = S.respawn.filter(r => r.y < bottom + 100);
   S.enemies = S.enemies.filter(e => !e.dead && e.y < bottom);
   // упал
-  if (p.y > S.camY + VH + 40) gameOver('Улетел вниз');
+  if (p.y > S.camY + VH + 40) gameOver(L('fell'));
 }
 
 // ================= Отрисовка =================
@@ -668,7 +754,7 @@ function drawBg() {
   ctx.restore();
   // смена времени суток — плашка по центру
   if (sky.i !== S.skyI) {
-    if (S.skyI !== undefined && sky.i > S.skyI) S.banner = { text: SKY[sky.i].name, life: 2.2 };
+    if (S.skyI !== undefined && sky.i > S.skyI) S.banner = { text: L('sky')[sky.i], life: 2.2 };
     S.skyI = sky.i;
   }
 }
@@ -691,7 +777,7 @@ function draw() {
     const x = r.side === 'out' ? VW - 106 : AV + 6, y = r.y - 34;
     ctx.fillStyle = 'rgba(255,255,255,.55)'; rr(x, y, 96, 30, 15); ctx.fill();
     ctx.fillStyle = '#555'; ctx.font = '13px -apple-system, Segoe UI, Roboto, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillText('печатает' + '.'.repeat(1 + (S.t * 3 | 0) % 3), x + 12, y + 15);
+    ctx.fillText(L('typing') + '.'.repeat(1 + (S.t * 3 | 0) % 3), x + 12, y + 15);
   }
   for (const b of S.bubbles) if (!b.dead) {
     if (b.pop > 0) { const k = 1 - b.pop * .6; ctx.save(); ctx.translate(b.x + b.w / 2, b.y + b.h); ctx.scale(k, k); ctx.translate(-(b.x + b.w / 2), -(b.y + b.h)); drawBubble(b); ctx.restore(); }
@@ -733,11 +819,11 @@ const scoreEl = document.getElementById('score'), livesEl = document.getElementB
 let last = performance.now();
 function loop(t) {
   const dt = Math.min((t - last) / 1000, 1 / 30); last = t;
-  if (S && S.running) update(dt);
+  if (S && S.running && !S.paused) update(dt);
   if (S) {
     draw();
     scoreEl.textContent = S.score;
-    weaponEl.textContent = S.weapon !== 'pistol' ? `${WEAPONS[S.weapon].icon} ${WEAPONS[S.weapon].name} ${Math.ceil(S.wTime)}с` : '';
+    weaponEl.textContent = S.weapon !== 'pistol' ? `${WEAPONS[S.weapon].icon} ${L('weapons')[S.weapon]} ${Math.ceil(S.wTime)}${L('sec')}` : '';
     const lv = Math.max(0, S.lives);
     if (livesEl.dataset.n != lv) { livesEl.dataset.n = lv; livesEl.innerHTML = '<img src="assets/heart-full.png" alt="">'.repeat(lv) + '<img src="assets/heart-empty.png" alt="">'.repeat(3 - lv); }
   }
@@ -749,7 +835,7 @@ let best = +localStorage.getItem(BEST_KEY) || 0;
 const cloud = () => tg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9');
 if (cloud()) tg.CloudStorage.getItem(BEST_KEY, (e, v) => { if (!e && +v > best) { best = +v; showBest(); } });
 function showBest() {
-  const t = best ? `Рекорд: ${best}` : '';
+  const t = best ? `${L('best')}: ${best}` : '';
   document.getElementById('bestStart').textContent = t; document.getElementById('bestOver').textContent = t;
 }
 showBest();
@@ -768,16 +854,43 @@ function gameOver(why) {
   showBest();
   document.getElementById('overWhy').textContent = why;
   document.getElementById('final').textContent = S.score;
-  document.getElementById('overStats').textContent = `Высота ${S.maxH} · сбито бесячих: ${S.kills}`;
+  document.getElementById('overStats').textContent = L('stats')(S.maxH, S.kills);
   setTimeout(() => document.getElementById('over').classList.remove('hidden'), 600);
 }
 document.getElementById('play').onclick = start;
 document.getElementById('again').onclick = start;
 document.getElementById('share').onclick = () => {
-  const text = `Я пролез на ${S.maxH} сообщений вверх и набрал ${S.score} очков 💬🔫 Обгонишь?`;
+  const text = L('brag')(S.maxH, S.score);
   const url = `https://t.me/share/url?url=${encodeURIComponent('https://t.me/ab_kisa_bot/chatclimber')}&text=${encodeURIComponent(text)}`;
   if (inTg) tg.openTelegramLink(url); else window.open(url, '_blank');
 };
+
+// ---------- пауза и настройки ----------
+const $ = id => document.getElementById(id);
+let settingsFrom = 'start';
+function setPaused(v) {
+  if (!S || !S.running) return;
+  S.paused = v; firing = false; $('pause').classList.toggle('hidden', !v);
+  if (!v) last = performance.now();
+}
+$('pauseBtn').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); setPaused(true); });
+$('resume').onclick = () => setPaused(false);
+$('toMenu').onclick = () => { $('pause').classList.add('hidden'); S.paused = false; S.running = false; $('start').classList.remove('hidden'); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
+if (tg && tg.onEvent) tg.onEvent('deactivated', () => setPaused(true));
+function openSettings(from) {
+  settingsFrom = from; $(from).classList.add('hidden'); $('settings').classList.remove('hidden');
+  $('optSound').checked = SET.sound; $('optVibro').checked = SET.vibro; $('optLang').value = SET.lang;
+}
+$('setFromStart').onclick = () => openSettings('start');
+$('setFromPause').onclick = () => openSettings('pause');
+$('optSound').onchange = e => { SET.sound = e.target.checked; saveSettings(); };
+$('optVibro').onchange = e => { SET.vibro = e.target.checked; saveSettings(); if (SET.vibro) haptic('light'); };
+$('optLang').onchange = e => { SET.lang = e.target.value; saveSettings(); applyLang(); useContent(); };
+$('setDone').onclick = () => { $('settings').classList.add('hidden'); $(settingsFrom).classList.remove('hidden'); };
+if (tg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9'))
+  tg.CloudStorage.getItem(SET_KEY, (e, v) => { if (!e && v) { try { Object.assign(SET, JSON.parse(v)); localStorage.setItem(SET_KEY, v); applyLang(); useContent(); } catch (x) {} } });
+applyLang(); useContent();
 
 // фон под стартовым экраном
 reset(); S.running = false;

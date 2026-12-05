@@ -50,7 +50,7 @@ const AUDIT = (JUMP) => {
     if (a.x < c.x + c.w && a.x + a.w > c.x && a.y < c.y + c.h && a.y + a.h > c.y) r.overlaps++;
   }
   // сбитое сообщение вот-вот вернётся («печатает…»), его место считаем занятым
-  const tops = B.map(b => b.y).concat(S.respawn.map(r => r.y - 40)).sort((a, b) => b - a);
+  const tops = B.map(b => b.y).concat(S.respawn.map(r => r.y - (r.h || 40))).sort((a, b) => b - a);
   for (let i = 1; i < tops.length; i++) if (tops[i - 1] - tops[i] > JUMP) r.gaps.push(Math.round(tops[i - 1] - tops[i]));
   for (const b of B) {
     if (b.x < 0 || b.x + b.w > VW + 1) r.offscreen++;
