@@ -7,12 +7,13 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root {
-    --bg: var(--tg-theme-bg-color, #dfe8d8);
-    --bg2: var(--tg-theme-secondary-bg-color, #ffffff);
-    --text: var(--tg-theme-text-color, #1b1f1a);
-    --hint: var(--tg-theme-hint-color, #7d8a7a);
-    --accent: var(--tg-theme-button-color, #3a8fd9);
-    --accent-text: var(--tg-theme-button-text-color, #ffffff);
+    /* серый неон (GAME_DESIGN: ответ 20), кнопки Telegram-синие (design v2) */
+    --bg: #1f2429;
+    --bg2: #2c333a;
+    --text: #f2f4f5;
+    --hint: #9aa3aa;
+    --accent: #3390ec;
+    --accent-text: #ffffff;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -33,10 +34,12 @@
   #weapon:empty { display: none; }
   #fire {
     position: absolute; right: 14px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 3;
-    width: 82px; height: 82px; border-radius: 50%; border: none; font-size: 36px;
-    background: var(--accent); color: var(--accent-text); box-shadow: 0 6px 18px rgba(0,0,0,.25); opacity: .92;
+    width: 88px; height: 88px; border-radius: 50%; border: none; font-size: 34px; padding: 0;
+    background: url(assets/fire-button.png) center / 100% 100% no-repeat; color: var(--accent-text); opacity: .95;
   }
-  #fire:active, #fire.held { transform: scale(.92); }
+  #fire:active, #fire.held { transform: scale(.94); filter: brightness(1.15); }
+  #lives img { width: 22px; height: 22px; margin-left: 2px; vertical-align: middle; }
+  .heroDemo { width: 66px; height: 102px; background: url(assets/hero.png) 0 0 / 264px 102px no-repeat; image-rendering: pixelated; filter: drop-shadow(0 0 6px rgba(46,242,242,.5)); }
   .hint span { display: inline-block; background: rgba(0,0,0,.55); color: #fff; font-size: 14px; padding: 7px 14px; border-radius: 16px; }
   .hint {
     position: absolute; left: 0; right: 0; bottom: calc(112px + env(safe-area-inset-bottom)); text-align: center; z-index: 2;
@@ -60,12 +63,12 @@
 <body>
 <div id="app">
   <canvas id="cv"></canvas>
-  <div class="hud"><div id="score">0</div><div id="weapon"></div><div id="lives">❤️❤️❤️</div></div>
+  <div class="hud"><div id="score">0</div><div id="weapon"></div><div id="lives"></div></div>
   <div class="hint" id="hint"><span>Веди пальцем влево-вправо · жми 🔫</span></div>
   <button id="fire">🔫</button>
 
   <div class="screen" id="start">
-    <div class="demo">🏃‍♂️💬</div>
+    <div class="heroDemo"></div>
     <h1>Вверх по чату</h1>
     <p>Переписка разрослась на 3000 сообщений. Прыгай по ним наверх и расстреливай всё, что бесит.</p>
     <div class="how">
@@ -113,16 +116,26 @@ addEventListener('resize', resize); resize();
 let C = {};
 function isDarkColor(c) { ctx.fillStyle = c; const [r, g, b] = hex2rgb(ctx.fillStyle); return (r * .299 + g * .587 + b * .114) < 110; }
 function readColors() {
-  C = {
-    bg: cssVar('--tg-theme-bg-color', '#dfe8d8'),
-    inBubble: cssVar('--tg-theme-secondary-bg-color', '#ffffff'),
-    outBubble: cssVar('--tg-theme-button-color', '#3a8fd9'),
-    outText: cssVar('--tg-theme-button-text-color', '#ffffff'),
-    text: cssVar('--tg-theme-text-color', '#1b1f1a'),
-    hint: cssVar('--tg-theme-hint-color', '#7d8a7a'),
-    bad: '#e5484d',
-  };
-  C.darkUI = isDarkColor(C.bg);   // тёмная тема Telegram
+  // design v2: пузыри как в Telegram (белые входящие, светло-зелёные исходящие), одинаковые в любой теме
+  C = { bg: '#1f2429', inBubble: '#ffffff', outBubble: '#e1ffc7', outText: '#212121', text: '#212121',
+        hint: '#707579', blue: '#3390ec', bad: '#f05b50', enemyFill: '#fff0ef', cyan: '#2ef2f2' };
+  C.darkUI = false;   // фон свой (серый неон), тема Telegram на него не влияет
+}
+
+// ================= Спрайты (design v2) =================
+const IMG = {};
+['hero', 'pickup-ring', 'bg-tile-dark'].forEach(n => { const im = new Image(); im.src = `assets/${n}.png`; IMG[n] = im; });
+const ready = im => im && im.complete && im.naturalWidth > 0;
+// герой с неоновым ореолом рисуется один раз в отдельный холст (shadowBlur в каждом кадре тормозит)
+let heroGlow = null;
+function makeHeroGlow() {
+  const k = 3, pad = 4, c = document.createElement('canvas'); c.width = 4 * (22 + 2 * pad) * k; c.height = (34 + 2 * pad) * k;
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  for (let f = 0; f < 4; f++) {
+    g.save(); g.shadowColor = 'rgba(46,242,242,.6)'; g.shadowBlur = 6 * k;
+    g.drawImage(IMG.hero, f * 44, 0, 44, 68, (f * (22 + 2 * pad) + pad) * k, pad * k, 22 * k, 34 * k); g.restore();
+  }
+  return { c, k, pad };
 }
 
 // ================= Контент чата =================
@@ -385,6 +398,9 @@ function update(dt) {
     else if (w === 'rocket') S.bullets.push({ x: bx - 2, y: by, vx: 0, vy: -650, life: .9, rocket: true });
     else S.bullets.push({ x: bx + (w === 'smg' ? rand(-6, 6) : 0), y: by, vx: 0, vy: -1100, life: .45 });
     sfx(w === 'rocket' ? 'rocket' : 'shot'); S.shot++;
+    // выстрел как событие (REFERENCES.md п.4): вспышка у дула, отдача, циановые искры
+    S.muzzle = .07; S.recoil = .09; S.fireFrame = .18;
+    for (let k = 0; k < 4; k++) S.parts.push({ x: bx + 2, y: by, vx: rand(-140, 140), vy: rand(-220, -40), s: rand(2, 3), life: rand(.12, .25), col: k % 2 ? '#2ef2f2' : '#ffffff' });
   }
   for (let i = S.bullets.length - 1; i >= 0; i--) {
     const u = S.bullets[i]; u.x += (u.vx || 0) * dt; u.y += u.vy * dt; u.life -= dt;
@@ -449,6 +465,7 @@ function update(dt) {
   for (const b of S.bubbles) { if (b.pop > 0) b.pop -= dt * 4; if (b.flash > 0) b.flash -= dt; if (b.squash > 0) b.squash -= dt * 5; }
   for (const e of S.enemies) if (e.flash > 0) e.flash -= dt;
   S.shake = Math.max(0, S.shake - dt);
+  S.muzzle = Math.max(0, (S.muzzle || 0) - dt); S.recoil = Math.max(0, (S.recoil || 0) - dt); S.fireFrame = Math.max(0, (S.fireFrame || 0) - dt);
   if (S.banner) S.banner.life -= dt;
   // чистим то, что ушло вниз
   const bottom = S.camY + VH + 80;
@@ -481,8 +498,9 @@ function drawBubble(b) {
   }
   ctx.save();
   ctx.shadowColor = 'rgba(0,0,0,.14)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
-  ctx.fillStyle = b.flash > 0 ? '#fff' : bubbleColor(b);
-  rr(x, y, w, h, 16); ctx.fill();
+  ctx.fillStyle = b.flash > 0 ? '#fff' : b.kind === 'enemy' ? C.enemyFill : bubbleColor(b);
+  rr(x, y, w, h, 12); ctx.fill();
+  if (b.kind === 'enemy') { ctx.shadowColor = 'transparent'; ctx.strokeStyle = C.bad; ctx.lineWidth = 2; ctx.stroke(); }
   if (b.tail && b.kind !== 'enemy') {               // хвостик у нижнего сообщения пачки
     ctx.shadowColor = 'transparent';
     ctx.beginPath();
@@ -503,27 +521,31 @@ function drawBubble(b) {
   if (b.kind === 'text') {
     ctx.fillStyle = tc; ctx.font = '15px -apple-system, Segoe UI, Roboto, sans-serif'; ctx.textAlign = 'left';
     ctx.fillText(b.text, x + 12, top + (y + h - top) / 2, w - (out ? 82 : 64));
-    ctx.globalAlpha = .6; ctx.font = '11px -apple-system, Segoe UI, Roboto, sans-serif'; ctx.textAlign = 'right';
-    ctx.fillText(b.time + (out ? ' ✓✓' : ''), x + w - 8, y + h - 10); ctx.globalAlpha = 1;
+    ctx.font = '11px -apple-system, Segoe UI, Roboto, sans-serif'; ctx.textAlign = 'right';
+    if (out) { ctx.fillStyle = C.blue; ctx.fillText('✓✓', x + w - 8, y + h - 10); }
+    ctx.fillStyle = C.hint; ctx.fillText(b.time, x + w - (out ? 30 : 8), y + h - 10);
   } else if (b.kind === 'photo') {
     ctx.font = `${Math.min(w, h) * .5}px serif`; ctx.textAlign = 'center';
     ctx.fillText(b.emoji, x + w / 2, y + h / 2 + 3);
   } else if (b.kind === 'voice') {
     const vy = top + (y + h - top) / 2;
-    ctx.fillStyle = tc; ctx.beginPath(); ctx.arc(x + 23, vy, 14, 0, 7); ctx.globalAlpha = .9; ctx.fill(); ctx.globalAlpha = 1;
-    ctx.fillStyle = out ? C.outBubble : C.inBubble; ctx.beginPath();
+    ctx.fillStyle = C.blue; ctx.beginPath(); ctx.arc(x + 23, vy, 14, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath();
     ctx.moveTo(x + 19, vy - 7); ctx.lineTo(x + 30, vy); ctx.lineTo(x + 19, vy + 7); ctx.fill();
-    ctx.fillStyle = tc; ctx.globalAlpha = .7;
+    ctx.fillStyle = C.blue;
     b.bars.forEach((v, i) => { const bh = v * 18; ctx.fillRect(x + 46 + i * 4.2, vy - bh / 2, 2.5, bh); });
     ctx.font = '11px -apple-system, Segoe UI, Roboto, sans-serif'; ctx.textAlign = 'right';
-    ctx.fillText(b.dur, x + w - 8, y + h - 9); ctx.globalAlpha = 1;
+    ctx.fillStyle = C.hint; ctx.fillText(b.dur, x + w - 8, y + h - 9);
   } else if (b.kind === 'enemy') {
-    ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
-    ctx.font = '700 12px -apple-system, Segoe UI, Roboto, sans-serif'; ctx.fillText(b.who, x + 12, y + 16, w - 20);
-    ctx.font = '600 14px -apple-system, Segoe UI, Roboto, sans-serif'; ctx.fillText(b.text, x + 12, y + 35, w - 20);
+    // значок роли (design v2): жёлтая плашка, красный текст угрозы
+    ctx.font = '700 11px -apple-system, Segoe UI, Roboto, sans-serif'; ctx.textAlign = 'left';
+    const bw = Math.min(ctx.measureText(b.who.toUpperCase()).width + 14, w - 20);
+    ctx.fillStyle = '#ffd86b'; rr(x + 10, y + 6, bw, 17, 8); ctx.fill();
+    ctx.fillStyle = '#5a3d00'; ctx.fillText(b.who.toUpperCase(), x + 17, y + 15, bw - 12);
+    ctx.fillStyle = '#d33a2f'; ctx.font = '700 14px -apple-system, Segoe UI, Roboto, sans-serif'; ctx.fillText(b.text, x + 12, y + 35, w - 20);
     // полоска здоровья
-    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x + 12, y + h - 6, w - 24, 2);
-    ctx.fillStyle = '#fff'; ctx.fillRect(x + 12, y + h - 6, (w - 24) * b.hp / b.maxHp, 2);
+    ctx.fillStyle = 'rgba(240,91,80,.25)'; ctx.fillRect(x + 12, y + h - 6, w - 24, 2);
+    ctx.fillStyle = C.bad; ctx.fillRect(x + 12, y + h - 6, (w - 24) * b.hp / b.maxHp, 2);
   }
   // трещины на побитых
   if (b.hp < b.maxHp && b.kind !== 'enemy') {
@@ -537,6 +559,26 @@ function drawBubble(b) {
 }
 function drawPlayer(p) {
   if (S.inv > 0 && Math.floor(S.inv * 12) % 2) return;
+  if (ready(IMG.hero)) {
+    // кадры 44×68: 0 стоит, 1 прыжок вверх, 2 падение, 3 выстрел
+    const f = S.fireFrame > 0 ? 3 : p.vy < -250 ? 1 : p.vy > 250 ? 2 : 0;
+    const kick = S.recoil > 0 ? 3 * S.recoil / .09 : 0;   // отдача вниз на 2–3 px
+    if (!heroGlow) heroGlow = makeHeroGlow();
+    const { c: hc, k: hk, pad } = heroGlow, fw = 22 + 2 * pad;
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    ctx.translate(p.x + p.w / 2, p.y + kick); ctx.scale(p.face < 0 ? -1 : 1, 1);
+    ctx.drawImage(hc, f * fw * hk, 0, fw * hk, (34 + 2 * pad) * hk, -p.w / 2 - pad, -pad, fw, 34 + 2 * pad);
+    ctx.restore();
+    if (S.muzzle > 0) {                                    // вспышка у дула
+      const mx = p.x + p.w / 2 + (S.fireFrame > 0 ? 6 * p.face : 0), my = p.y - 2 + kick, k = S.muzzle / .07;
+      ctx.save(); ctx.globalAlpha = k;
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(mx, my, 5 + 3 * k, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#2ef2f2'; ctx.lineWidth = 2; ctx.beginPath();
+      for (const a of [-2.1, -1.8, -1.57, -1.34, -1.04]) { ctx.moveTo(mx + Math.cos(a) * 5, my + Math.sin(a) * 5); ctx.lineTo(mx + Math.cos(a) * (12 + 8 * k), my + Math.sin(a) * (12 + 8 * k)); }
+      ctx.stroke(); ctx.restore();
+    }
+    return;
+  }
   const cx = p.x + p.w / 2, top = p.y, leg = p.vy < 0 ? 5 : 2;
   const body = () => {
     ctx.beginPath(); ctx.moveTo(cx, top + 12); ctx.lineTo(cx, top + 24);       // тело
@@ -554,11 +596,12 @@ function drawPlayer(p) {
 }
 // ---------- обои чата: время суток меняется по мере подъёма ----------
 const SKY = [
-  { name: '☀️ Утро',         c: ['#fbe3c8', '#f6c9a8', '#d7ead2', '#b5ddcf'], dark: false },
-  { name: '🌤️ День',          c: ['#cfe8b8', '#a6d7ae', '#e2efa9', '#86cdbf'], dark: false },
-  { name: '🌇 Вечер',         c: ['#f7b994', '#ec90ab', '#b892dc', '#f4d384'], dark: false },
-  { name: '🌙 Ночь',          c: ['#33407a', '#4b3485', '#22587a', '#3f2d66'], dark: true },
-  { name: '🌌 Глубокая ночь', c: ['#161a33', '#28183f', '#112d3f', '#201535'], dark: true },
+  // серый неон (как фон референсов), с высотой темнеет и уходит в холодный неон
+  { name: '☀️ Утро',         c: ['#6b7074', '#787d80', '#646c70', '#6f7476'], dark: false },
+  { name: '🌤️ День',          c: ['#5f676c', '#6a757b', '#58646b', '#626c72'], dark: false },
+  { name: '🌇 Вечер',         c: ['#4c5057', '#5a5260', '#47535d', '#54505b'], dark: true },
+  { name: '🌙 Ночь',          c: ['#2a3038', '#30293d', '#22333f', '#2b2e3e'], dark: true },
+  { name: '🌌 Глубокая ночь', c: ['#161b21', '#1d1828', '#11252f', '#191a25'], dark: true },
 ];
 const SKY_STEP = 250;   // единиц высоты на одну смену неба
 const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -611,12 +654,17 @@ function drawBg() {
     g.addColorStop(0, c); g.addColorStop(1, clear);   // в прозрачный того же цвета, без серой мути
     ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
   });
-  if (!doodleTile) { doodleTile = makeDoodles(); doodlePattern = ctx.createPattern(doodleTile, 'repeat'); }
   const off = ((-S.camY * .35) % 220 + 220) % 220;   // узор едет медленнее сообщений: глубина
   ctx.save();
-  ctx.globalAlpha = sky.dark ? .09 : .22;
-  ctx.translate(0, off - 220); ctx.scale(1 / DPR, 1 / DPR);
-  ctx.fillStyle = doodlePattern; ctx.fillRect(0, 0, VW * DPR, (VH + 440) * DPR);
+  if (ready(IMG['bg-tile-dark'])) {                    // плитка design v2: 440 px @2x = 220 css px
+    if (!doodlePattern || doodleTile !== IMG['bg-tile-dark']) { doodleTile = IMG['bg-tile-dark']; doodlePattern = ctx.createPattern(doodleTile, 'repeat'); }
+    ctx.translate(0, off - 220); ctx.scale(.5, .5); ctx.fillStyle = doodlePattern;
+    ctx.globalAlpha = 1; ctx.fillRect(0, 0, VW * 2, (VH + 440) * 2);
+  } else {
+    if (!doodleTile || doodleTile === IMG['bg-tile-dark']) { doodleTile = makeDoodles(); doodlePattern = ctx.createPattern(doodleTile, 'repeat'); }
+    ctx.globalAlpha = .08; ctx.translate(0, off - 220); ctx.scale(1 / DPR, 1 / DPR);
+    ctx.fillStyle = doodlePattern; ctx.fillRect(0, 0, VW * DPR, (VH + 440) * DPR);
+  }
   ctx.restore();
   // смена времени суток — плашка по центру
   if (sky.i !== S.skyI) {
@@ -653,13 +701,17 @@ function draw() {
   for (const u of S.bullets) {
     if (u.laser) { ctx.fillStyle = '#7cf4ff'; ctx.shadowColor = '#00d9ff'; ctx.shadowBlur = 8; rr(u.x, u.y, 4, 26, 2); ctx.fill(); ctx.shadowBlur = 0; }
     else if (u.rocket) { ctx.fillStyle = C.text; rr(u.x, u.y, 8, 16, 4); ctx.fill(); ctx.fillStyle = C.bad; ctx.fillRect(u.x, u.y + 12, 8, 4); }
-    else { ctx.fillStyle = S.weapon === 'smg' ? '#c25ee8' : C.bad; rr(u.x, u.y, 4, 12, 2); ctx.fill(); }
+    else {
+      ctx.fillStyle = 'rgba(46,242,242,.75)'; ctx.fillRect(u.x + 1, u.y + 8, 2, S.weapon === 'smg' ? 10 : 16);   // циановый след
+      ctx.fillStyle = 'rgba(255,60,60,.35)'; rr(u.x - 2, u.y - 2, 8, 13, 4); ctx.fill();   // ореол без shadowBlur
+      ctx.fillStyle = '#ff4a4a'; rr(u.x, u.y, 4, 9, 2); ctx.fill();
+    }
   }
   for (const k of S.pickups) {
     const bob = Math.sin(S.t * 6 + k.x) * 3;
     ctx.globalAlpha = k.life < 1.5 && Math.floor(k.life * 8) % 2 ? .35 : 1;
-    ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.strokeStyle = C.outBubble; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(k.x + 17, k.y + 17 + bob, 18, 0, 7); ctx.fill(); ctx.stroke();
+    if (ready(IMG['pickup-ring'])) ctx.drawImage(IMG['pickup-ring'], k.x - 3, k.y - 3 + bob, 40, 40);
+    else { ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(k.x + 17, k.y + 17 + bob, 18, 0, 7); ctx.fill(); }
     ctx.font = '20px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(WEAPONS[k.type].icon, k.x + 17, k.y + 18 + bob);
     ctx.globalAlpha = 1;
@@ -686,7 +738,8 @@ function loop(t) {
     draw();
     scoreEl.textContent = S.score;
     weaponEl.textContent = S.weapon !== 'pistol' ? `${WEAPONS[S.weapon].icon} ${WEAPONS[S.weapon].name} ${Math.ceil(S.wTime)}с` : '';
-    livesEl.textContent = '❤️'.repeat(Math.max(0, S.lives)) + '🤍'.repeat(3 - Math.max(0, S.lives));
+    const lv = Math.max(0, S.lives);
+    if (livesEl.dataset.n != lv) { livesEl.dataset.n = lv; livesEl.innerHTML = '<img src="assets/heart-full.png" alt="">'.repeat(lv) + '<img src="assets/heart-empty.png" alt="">'.repeat(3 - lv); }
   }
   requestAnimationFrame(loop);
 }
