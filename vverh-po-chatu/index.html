@@ -709,7 +709,7 @@ document.getElementById('play').onclick = start;
 document.getElementById('again').onclick = start;
 document.getElementById('share').onclick = () => {
   const text = `Я пролез на ${S.maxH} сообщений вверх и набрал ${S.score} очков 💬🔫 Обгонишь?`;
-  const url = `https://t.me/share/url?url=${encodeURIComponent(location.href)}&text=${encodeURIComponent(text)}`;
+  const url = `https://t.me/share/url?url=${encodeURIComponent('https://t.me/ab_kisa_bot/chatclimber')}&text=${encodeURIComponent(text)}`;
   if (inTg) tg.openTelegramLink(url); else window.open(url, '_blank');
 };
 
