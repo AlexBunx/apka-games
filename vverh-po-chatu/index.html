@@ -59,6 +59,18 @@
   .btn.ghost { background: var(--bg2); color: var(--text); padding: 12px 28px; font-size: 15px; }
   .hidden { display: none !important; }
   #pause { background: rgba(20,24,28,.82); }
+  #prog { position: absolute; top: 62px; left: 14px; right: 14px; z-index: 2; pointer-events: none; color: #fff; font-size: 12px; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+  #progBar { height: 4px; border-radius: 2px; background: rgba(255,255,255,.2); margin-top: 3px; overflow: hidden; }
+  #progBar i { display: block; height: 100%; width: 0; background: #2ef2f2; box-shadow: 0 0 6px #2ef2f2; }
+  #levels { justify-content: flex-start; padding-top: 40px; overflow-y: auto; }
+  #lvlList { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 2px; }
+  .lvl { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--bg2); border: none; color: var(--text); text-align: left; width: 100%; min-height: 64px; }
+  .lvl .ava { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; flex: none; }
+  .lvl .mid { flex: 1; min-width: 0; }
+  .lvl b { display: block; font-size: 16px; }
+  .lvl small { color: var(--hint); font-size: 13px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lvl .st { font-size: 13px; color: var(--hint); flex: none; }
+  .lvl.locked { opacity: .45; }
   .btn { min-height: 48px; }
   .hudL { display: flex; align-items: center; gap: 8px; }
   #pauseBtn { pointer-events: auto; width: 44px; height: 44px; border: none; border-radius: 14px; background: rgba(0,0,0,.28);
@@ -74,6 +86,7 @@
 <div id="app">
   <canvas id="cv"></canvas>
   <div class="hud"><div class="hudL"><button id="pauseBtn" aria-label="pause">❚❚</button><div id="score">0</div></div><div id="weapon"></div><div id="lives"></div></div>
+  <div id="prog"><div id="progTitle"></div><div id="progBar"><i></i></div></div>
   <div class="hint" id="hint"><span data-i="hint"></span></div>
   <button id="fire">🔫</button>
 
@@ -102,6 +115,22 @@
     <button class="btn ghost" id="share" data-i="share"></button>
   </div>
 
+  <div class="screen hidden" id="levels">
+    <h1 data-i="chats"></h1>
+    <div id="lvlList"></div>
+    <button class="btn ghost" id="lvlBack" data-i="menu"></button>
+  </div>
+
+  <div class="screen hidden" id="win">
+    <div class="heroDemo"></div>
+    <h1 data-i="winTitle"></h1>
+    <p id="winChat"></p>
+    <div class="big" id="winScore">0</div>
+    <p id="winStats"></p>
+    <button class="btn" id="next" data-i="next"></button>
+    <button class="btn ghost" id="winMenu" data-i="chats"></button>
+  </div>
+
   <div class="screen hidden" id="pause">
     <h1 data-i="paused"></h1>
     <button class="btn" id="resume" data-i="resume"></button>
@@ -117,7 +146,7 @@
       <label><span data-i="lang"></span>
         <select id="optLang"><option value="auto" data-i="auto"></option><option value="ru">Русский</option><option value="en">English</option></select></label>
     </div>
-    <button class="btn" id="setDone" data-i="done"></button>
+    <button class="btn" id="setDone" data-i="ok"></button>
   </div>
 </div>
 
@@ -145,20 +174,24 @@ const TXT = {
     how1: 'веди пальцем, чтобы бежать', how2: 'стреляй по сообщениям и фото', how3: 'красные сообщения кусаются, их только сбивать',
     how4: 'сбитое сообщение больше не держит', how5: 'из сбитых выпадает оружие: 💥 🌀 ⚡ 🚀', play: 'Поехали', again: 'Ещё раз',
     share: 'Похвастаться', settings: 'Настройки', paused: 'Пауза', resume: 'Продолжить', menu: 'В меню', sound: 'Звук',
-    vibro: 'Вибрация', lang: 'Язык', auto: 'Авто', done: 'Готово', hint: 'Веди пальцем влево-вправо · жми огонь',
+    vibro: 'Вибрация', lang: 'Язык', auto: 'Авто', ok: 'Готово', hint: 'Веди пальцем влево-вправо · жми огонь',
     best: 'Рекорд', fell: 'Улетел вниз', killed: 'Тебя добили сообщения', stats: (h, k) => `Высота ${h} · сбито бесячих: ${k}`,
     brag: (h, s) => `Я пролез на ${h} сообщений вверх и набрал ${s} очков 💬🔫 Обгонишь?`, typing: 'печатает', ouch: 'ай!',
-    start: 'Начало переписки', sec: 'с',
+    start: 'Начало переписки', sec: 'с', chats: 'Чаты', next: 'Следующий чат', winTitle: 'Переписка пройдена!',
+    chatEnd: 'Конец переписки', msgs: n => `${n} сообщений`, locked: '🔒', done: '✓', boss: 'БОСС',
+    winStats: (k, b) => `Сбито бесячих: ${k} · бонус за чат: +${b}`, lastChat: 'Это был последний чат. Скоро будут новые!',
     sky: ['☀️ Утро', '🌤️ День', '🌇 Вечер', '🌙 Ночь', '🌌 Глубокая ночь'],
     weapons: { pistol: 'Пистолет', shotgun: 'Дробовик', smg: 'Автомат', laser: 'Лазер', rocket: 'Ракеты' } },
   en: { title: 'Chat Climber', intro: 'The chat has grown to 3000 messages. Jump up them and shoot down everything that annoys you.',
     how1: 'slide your finger to run', how2: 'shoot messages and photos', how3: 'red messages bite, shoot them down',
     how4: 'a shot message no longer holds you', how5: 'shot messages drop weapons: 💥 🌀 ⚡ 🚀', play: 'Play', again: 'Again',
     share: 'Brag', settings: 'Settings', paused: 'Paused', resume: 'Resume', menu: 'Menu', sound: 'Sound',
-    vibro: 'Vibration', lang: 'Language', auto: 'Auto', done: 'Done', hint: 'Slide left-right · hold fire',
+    vibro: 'Vibration', lang: 'Language', auto: 'Auto', ok: 'Done', hint: 'Slide left-right · hold fire',
     best: 'Best', fell: 'You fell down', killed: 'The messages got you', stats: (h, k) => `Height ${h} · annoying ones shot: ${k}`,
     brag: (h, s) => `I climbed ${h} messages up and scored ${s} 💬🔫 Can you beat me?`, typing: 'typing', ouch: 'ouch!',
-    start: 'Chat started', sec: 's',
+    start: 'Chat started', sec: 's', chats: 'Chats', next: 'Next chat', winTitle: 'Chat cleared!',
+    chatEnd: 'End of chat', msgs: n => `${n} messages`, locked: '🔒', done: '✓', boss: 'BOSS',
+    winStats: (k, b) => `Annoying ones shot: ${k} · chat bonus: +${b}`, lastChat: 'That was the last chat. More coming soon!',
     sky: ['☀️ Morning', '🌤️ Day', '🌇 Evening', '🌙 Night', '🌌 Deep night'],
     weapons: { pistol: 'Pistol', shotgun: 'Shotgun', smg: 'SMG', laser: 'Laser', rocket: 'Rockets' } },
 };
@@ -237,8 +270,50 @@ CONTENT.ru.NAMES = [['Мама', '#e17076'], ['Вася', '#7bc862'], ['Лена
 CONTENT.en.NAMES = [['Mom', '#e17076'], ['Mike', '#7bc862'], ['Lena', '#65aadd'], ['Dan', '#a695e7'], ['Olivia', '#ee7aae'], ['Sam', '#6ec9cb'], ['Grandma', '#faa774']];
 CONTENT.ru.DATES = ['Вчера', 'Сегодня', 'Понедельник', '12 ноября', 'Пятница', '31 декабря', 'Суббота'];
 CONTENT.en.DATES = ['Yesterday', 'Today', 'Monday', 'November 12', 'Friday', 'December 31', 'Saturday'];
+// ---------- уровни = переписки (GAME_DESIGN: ответ 5, решение «готовые чаты») ----------
+// len — сколько сообщений в чате: длиннее чат, больше очков и сложнее босс
+const LEVELS = [
+  { id: 'mom', ava: '👩', col: '#e17076', len: 50,
+    ru: { title: 'Мама', sub: 'Ты поел? Шапку надел?', names: ['Мама', 'Папа', 'Бабушка'],
+          boss: { who: 'Мама', text: 'ПОЧЕМУ НЕ БЕРЁШЬ ТРУБКУ' } },
+    en: { title: 'Mom', sub: 'Did you eat? Wear a hat!', names: ['Mom', 'Dad', 'Grandma'],
+          boss: { who: 'Mom', text: 'WHY DON\'T YOU PICK UP' } }, bossHp: 22 },
+  { id: 'work', ava: '💼', col: '#65aadd', len: 80,
+    ru: { title: 'Рабочий чат', sub: 'Коллеги, срочно на созвон', names: ['Света', 'Дима из IT', 'HR Оля'],
+          boss: { who: 'Начальник', text: 'Задержись сегодня, это 5 минут' } },
+    en: { title: 'Work chat', sub: 'Team, urgent call now', names: ['Kate', 'Dan from IT', 'HR Olivia'],
+          boss: { who: 'Boss', text: 'Stay late today, it\'s 5 minutes' } }, bossHp: 32 },
+  { id: 'house', ava: '🏢', col: '#7bc862', len: 110,
+    ru: { title: 'Домовой чат', sub: 'Кто опять сверлит в 7 утра?!', names: ['Кв. 12', 'Кв. 45', 'Кв. 7'],
+          boss: { who: 'Председатель', text: 'Собрание! Явка обязательна!' } },
+    en: { title: 'Building chat', sub: 'Who is drilling at 7am again?!', names: ['Apt 12', 'Apt 45', 'Apt 7'],
+          boss: { who: 'Chairman', text: 'Meeting! Attendance required!' } }, bossHp: 42 },
+  { id: 'ex', ava: '💔', col: '#ee7aae', len: 140,
+    ru: { title: 'Бывший', sub: 'Привет. Не спишь?', names: ['Бывший', 'Подруга', 'Лена'],
+          boss: { who: 'Бывший', text: 'Я изменился, давай поговорим' } },
+    en: { title: 'Ex', sub: 'Hey. You up?', names: ['Ex', 'Bestie', 'Lena'],
+          boss: { who: 'Ex', text: 'I\'ve changed, let\'s talk' } }, bossHp: 52 },
+  { id: 'spam', ava: '🤖', col: '#a695e7', len: 180,
+    ru: { title: 'Спам-рассылка', sub: 'Вы выиграли! Заберите приз', names: ['Акции', 'Розыгрыш', 'Бонусы'],
+          boss: { who: 'Спам-бот 3000', text: 'ПОДПИШИСЬ ПОДПИШИСЬ ПОДПИШИСЬ' } },
+    en: { title: 'Spam blast', sub: 'You won! Claim your prize', names: ['Deals', 'Giveaway', 'Bonuses'],
+          boss: { who: 'Spam bot 3000', text: 'SUBSCRIBE SUBSCRIBE SUBSCRIBE' } }, bossHp: 65 },
+];
+const PROG_KEY = 'vverh_levels';
+let LVL = JSON.parse(localStorage.getItem(PROG_KEY) || '{"open":1,"done":{}}');
+function saveLevels() {
+  const v = JSON.stringify(LVL); localStorage.setItem(PROG_KEY, v);
+  try { if (tg && tg.CloudStorage && tg.isVersionAtLeast('6.9')) tg.CloudStorage.setItem(PROG_KEY, v); } catch (e) {}
+}
+let curLevel = 0;
+const lvT = (i = curLevel) => LEVELS[i][LANG];
 let PHRASES, ENEMIES, NAMES, DATES;
-function useContent() { ({ PHRASES, ENEMIES, NAMES, DATES } = CONTENT[LANG]); }
+function useContent() {
+  ({ PHRASES, ENEMIES, NAMES, DATES } = CONTENT[LANG]);
+  // пишут в чат те, кто подходит уровню
+  const pal = ['#e17076', '#7bc862', '#65aadd', '#a695e7', '#ee7aae', '#6ec9cb', '#faa774'];
+  NAMES = lvT().names.map((n, i) => [n, pal[(i * 2 + curLevel) % pal.length]]);
+}
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -273,6 +348,18 @@ function makeBubble(y, opts = {}) {
 }
 // как в настоящем чате: входящие прижаты влево (место под аватарку), исходящие вправо
 const AV = 40;
+// конец переписки: широкая плашка-опора и босс над ней (ответ 11)
+function makeFinale() {
+  const f = makeBubble(0, { kind: 'system', text: L('chatEnd') });
+  f.w = VW - 40; f.x = 20; f.h = 34; f.y = S.topY - 120 - f.h; f.final = true;
+  S.bubbles.push(f); S.topY = f.y; S.bossMade = true; S.finalY = f.y;
+  const lv = LEVELS[curLevel], t = lvT();
+  ctx.font = '700 16px -apple-system, Segoe UI, Roboto, sans-serif';
+  const w = Math.min(Math.max(ctx.measureText(t.boss.text).width + 30, 220), VW - 20);
+  S.boss = { kind: 'enemy', boss: true, who: t.boss.who + ' · ' + L('boss'), text: t.boss.text, w, h: 64,
+    x: (VW - w) / 2, y: f.y - 330, hp: lv.bossHp, maxHp: lv.bossHp, vx: 70 + curLevel * 15, flash: 0 };
+  S.enemies.push(S.boss);
+}
 function placeX(b) {
   if (b.kind === 'system') { b.x = (VW - b.w) / 2; return; }
   b.w = Math.min(b.w, VW - AV - 24);
@@ -304,6 +391,7 @@ function reset() {
   S = {
     running: true, t: 0, camY: 0, score: 0, kills: 0, shot: 0, lives: 3, inv: 0,
     p: { x: VW / 2 - 11, y: VH - 120, w: 22, h: 34, vx: 0, vy: -JUMP, face: 1 },
+    level: curLevel, total: LEVELS[curLevel].len, spawned: 0, passed: 0, bossMade: false, boss: null, bossShots: [], bossCd: 2,
     bubbles: [], enemies: [], respawn: [], bullets: [], pickups: [], weapon: 'pistol', wTime: 0, parts: [], floats: [], topY: VH - 60, fireCd: 0, maxH: 0, shake: 0,
   };
   const start = makeBubble(VH - 60, { kind: 'system' });
@@ -314,9 +402,11 @@ function reset() {
 const MAX_STEP = 185;  // верх следующего пузыря не выше прыжка (~220px)
 function fillUp() {
   while (S.topY > S.camY - 200) {
+    if (S.bossMade) break;
     const height = (VH - S.topY);
-    const hard = Math.min(height / 6000, 1);          // 0 в начале, 1 примерно на высоте 600
+    const hard = Math.min(S.spawned / S.total, 1);    // сложность растёт к концу переписки (ответ 8)
     let b;
+    if (S.spawned >= S.total) { makeFinale(); break; }
     S.sinceDate = (S.sinceDate || 0) + 1;
     if (!S.group || S.group.left <= 0) {
       // новая «пачка» сообщений от одного человека
@@ -332,6 +422,7 @@ function fillUp() {
     }
     const g = S.group;
     b = makeBubble(0, { side: g.side });
+    b.idx = ++S.spawned;
     // внутри пачки сообщения идут плотно, между пачками зазор больше
     const gap = g.first ? rand(34, 60) + hard * 40 : rand(6, 14) + hard * 30;
     b.y = S.topY - Math.min(gap, MAX_STEP - b.h) - b.h;
@@ -340,8 +431,8 @@ function fillUp() {
     if (g.left === 0 && g.side === 'in' && (b.kind === 'text' || b.kind === 'voice')) { b.name = g.who; b.h += 18; b.y -= 18; }
     S.bubbles.push(b);
     S.topY = b.y;
-    const enemyChance = Math.min(0.06 + height / 25000, 0.28);
-    if (height > 600 && Math.random() < enemyChance) S.enemies.push(makeEnemy(S.topY - rand(30, 60)));
+    const enemyChance = 0.04 + hard * 0.24;
+    if (hard > .12 && Math.random() < enemyChance) S.enemies.push(makeEnemy(S.topY - rand(30, 60)));
   }
 }
 
@@ -411,10 +502,12 @@ function damage(hit, n) {
   hit.hp -= n; hit.flash = .1;
   if (hit.hp > 0) { haptic('light'); return; }
   hit.dead = true; shatter(hit, hit.kind === 'photo' ? 70 : 46);
-  const pts = hit.kind === 'enemy' ? 50 : hit.kind === 'photo' ? 15 : 5;
+  const pts = hit.boss ? 300 + curLevel * 100 : hit.kind === 'enemy' ? 50 : hit.kind === 'photo' ? 15 : 5;
+  if (hit.boss) setTimeout(levelWon, 900);
   S.score += pts; floatText(hit.x + hit.w / 2, hit.y, '+' + pts, hit.kind === 'enemy' ? C.bad : C.text);
   // на месте сбитого сообщения через пару секунд приходит новое: так лестница не обрывается
-  if (hit.kind !== 'enemy') S.respawn.push({ y: hit.y + hit.h, x: hit.x, side: hit.side, h: hit.h, t: 2.2 });
+  if (hit.kind !== 'enemy') S.respawn.push({ y: hit.y + hit.h, x: hit.x, side: hit.side, h: hit.h, idx: hit.idx, t: 2.2 });
+  if (hit.boss) { S.shake = .6; for (let k = 0; k < 4; k++) shatter(hit, 60); }
   if (hit.kind === 'enemy') { S.kills++; S.shake = .25; haptic('heavy'); } else haptic('medium');
   // иногда из сбитого выпадает оружие: из «бесячих» чаще
   const chance = hit.kind === 'enemy' ? .55 : hit.kind === 'photo' ? .22 : .1;
@@ -438,6 +531,14 @@ function explode(x, y) {
   }
 }
 
+// минус жизнь; true — если игра закончилась
+function hurt() {
+  const p = S.p;
+  S.lives--; S.inv = 1.4; S.shake = .35; haptic('heavy'); sfx('hurt');
+  floatText(p.x, p.y, L('ouch'), C.bad);
+  if (S.lives <= 0) { gameOver(L('killed')); return true; }
+  return false;
+}
 function update(dt) {
   const p = S.p;
   S.t += dt;
@@ -506,18 +607,39 @@ function update(dt) {
     if (u.life <= 0) S.bullets.splice(i, 1);
   }
 
+  // прогресс по переписке: сколько сообщений уже под ногами
+  for (const b of S.bubbles) if (b.idx > S.passed && b.y > p.y + p.h) S.passed = b.idx;
+  // босс плавает и кидает «сообщения капсом» в героя
+  if (S.boss && !S.boss.dead) {
+    const B = S.boss;
+    B.y = S.finalY - 330 + Math.sin(S.t * 1.6) * 10;
+    S.bossCd -= dt;
+    if (S.bossCd <= 0 && p.y < S.finalY + 200) {
+      S.bossCd = Math.max(.7, 1.6 - curLevel * .2) * rand(.8, 1.2);
+      const ax = p.x + p.w / 2 - (B.x + B.w / 2), ay = p.y - (B.y + B.h);
+      const k = 240 / Math.hypot(ax, ay);
+      S.bossShots.push({ x: B.x + B.w / 2 - 7, y: B.y + B.h, w: 14, h: 14, vx: ax * k, vy: Math.max(160, ay * k), hp: 1 });
+    }
+  }
+  for (let i = S.bossShots.length - 1; i >= 0; i--) {
+    const q = S.bossShots[i]; q.x += q.vx * dt; q.y += q.vy * dt;
+    const bh = S.bullets.findIndex(u => overlap({ x: u.x, y: u.y, w: 6, h: 12 }, q));
+    if (bh >= 0) { S.bullets.splice(bh, 1); S.bossShots.splice(i, 1); for (let k = 0; k < 6; k++) S.parts.push({ x: q.x + 7, y: q.y + 7, vx: rand(-120, 120), vy: rand(-120, 120), s: 3, life: .3, col: C.bad }); continue; }
+    if (S.inv <= 0 && overlap(p, q)) { S.bossShots.splice(i, 1); if (hurt()) return; continue; }
+    if (q.y > S.camY + VH + 40) S.bossShots.splice(i, 1);
+  }
+
   // враги
   S.inv -= dt;
   for (const e of S.enemies) {
     if (e.dead) continue;
     e.x += e.vx * dt;
     if (e.x < 6 || e.x + e.w > VW - 6) e.vx *= -1;
+    if (e.boss) { e.x = Math.max(6, Math.min(VW - e.w - 6, e.x)); }
     if (S.inv <= 0 && overlap(p, e)) {
-      S.lives--; S.inv = 1.4; S.shake = .35; haptic('heavy'); sfx('hurt');
+      if (!e.boss) { shatter(e, 30); e.dead = true; }
       p.vy = Math.max(p.vy, 200);
-      shatter(e, 30); e.dead = true;
-      floatText(p.x, p.y, L('ouch'), C.bad);
-      if (S.lives <= 0) return gameOver(L('killed'));
+      if (hurt()) return;
     }
   }
   // подбор оружия
@@ -538,7 +660,7 @@ function update(dt) {
       // новое сообщение той же стороны и не выше старого, чтобы не налезть на соседей (critic #1)
       let nb, tries = 0;
       do nb = makeBubble(0, { side: r.side }); while (nb.h > r.h + 1 && ++tries < 20);
-      nb.h = Math.min(nb.h, r.h); nb.y = r.y - r.h; nb.pop = 1;   // верх там же, где был: шаг лестницы не растёт
+      nb.h = Math.min(nb.h, r.h); nb.y = r.y - r.h; nb.pop = 1; nb.idx = r.idx;   // верх там же, где был: шаг лестницы не растёт
       S.bubbles.push(nb); S.respawn.splice(i, 1);
     }
   }
@@ -559,7 +681,15 @@ function update(dt) {
   S.respawn = S.respawn.filter(r => r.y < bottom + 100);
   S.enemies = S.enemies.filter(e => !e.dead && e.y < bottom);
   // упал
-  if (p.y > S.camY + VH + 40) gameOver(L('fell'));
+  if (p.y > S.camY + VH + 40) {
+    if (S.lives <= 1) { S.lives = 0; return gameOver(L('fell')); }
+    S.lives--; S.inv = 1.6; S.shake = .3; haptic('heavy'); sfx('hurt');
+    // возвращаем на самое нижнее целое сообщение в кадре, а если его нет — на «спасательную» плашку
+    let base = S.bubbles.filter(b => !b.dead && b.y > S.camY + VH * .45 && b.y < S.camY + VH - 30).sort((a, b) => b.y - a.y)[0];
+    if (!base) { base = makeBubble(0, { kind: 'system', text: L('typing') + '…' }); base.y = S.camY + VH - 70; S.bubbles.push(base); }
+    p.x = base.x + base.w / 2 - p.w / 2; p.y = base.y - p.h; p.vy = -JUMP; targetX = null;
+    floatText(p.x, p.y, L('ouch'), C.bad);
+  }
 }
 
 // ================= Отрисовка =================
@@ -783,7 +913,14 @@ function draw() {
     if (b.pop > 0) { const k = 1 - b.pop * .6; ctx.save(); ctx.translate(b.x + b.w / 2, b.y + b.h); ctx.scale(k, k); ctx.translate(-(b.x + b.w / 2), -(b.y + b.h)); drawBubble(b); ctx.restore(); }
     else drawBubble(b);
   }
-  for (const e of S.enemies) if (!e.dead) drawBubble(e);
+  for (const e of S.enemies) if (!e.dead) {
+    if (e.boss) { ctx.save(); ctx.shadowColor = C.bad; ctx.shadowBlur = 14; ctx.strokeStyle = C.bad; ctx.lineWidth = 3; rr(e.x - 3, e.y - 3, e.w + 6, e.h + 6, 14); ctx.stroke(); ctx.restore(); }
+    drawBubble(e);
+  }
+  for (const q of S.bossShots) {
+    ctx.fillStyle = C.bad; rr(q.x, q.y, q.w, q.h, 5); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = '900 11px -apple-system, Segoe UI, Roboto, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', q.x + 7, q.y + 7.5);
+  }
   for (const u of S.bullets) {
     if (u.laser) { ctx.fillStyle = '#7cf4ff'; ctx.shadowColor = '#00d9ff'; ctx.shadowBlur = 8; rr(u.x, u.y, 4, 26, 2); ctx.fill(); ctx.shadowBlur = 0; }
     else if (u.rocket) { ctx.fillStyle = C.text; rr(u.x, u.y, 8, 16, 4); ctx.fill(); ctx.fillStyle = C.bad; ctx.fillRect(u.x, u.y + 12, 8, 4); }
@@ -815,6 +952,7 @@ function draw() {
 
 // ================= Цикл и экраны =================
 const weaponEl = document.getElementById('weapon');
+const progTitle = document.getElementById('progTitle'), progFill = document.querySelector('#progBar i');
 const scoreEl = document.getElementById('score'), livesEl = document.getElementById('lives');
 let last = performance.now();
 function loop(t) {
@@ -823,6 +961,8 @@ function loop(t) {
   if (S) {
     draw();
     scoreEl.textContent = S.score;
+    progTitle.textContent = `${LEVELS[S.level].ava} ${lvT(S.level).title} · ${Math.min(S.passed, S.total)}/${S.total}`;
+    progFill.style.width = (100 * Math.min(1, S.passed / S.total)) + '%';
     weaponEl.textContent = S.weapon !== 'pistol' ? `${WEAPONS[S.weapon].icon} ${L('weapons')[S.weapon]} ${Math.ceil(S.wTime)}${L('sec')}` : '';
     const lv = Math.max(0, S.lives);
     if (livesEl.dataset.n != lv) { livesEl.dataset.n = lv; livesEl.innerHTML = '<img src="assets/heart-full.png" alt="">'.repeat(lv) + '<img src="assets/heart-empty.png" alt="">'.repeat(3 - lv); }
@@ -840,11 +980,44 @@ function showBest() {
 }
 showBest();
 
+function renderLevels() {
+  const box = document.getElementById('lvlList'); box.innerHTML = '';
+  LEVELS.forEach((lv, i) => {
+    const t = lv[LANG], open = i < LVL.open, done = LVL.done[lv.id];
+    const b = document.createElement('button'); b.className = 'lvl' + (open ? '' : ' locked');
+    b.innerHTML = `<span class="ava" style="background:${lv.col}">${lv.ava}</span><span class="mid"><b></b><small></small></span><span class="st"></span>`;
+    b.querySelector('b').textContent = t.title;
+    b.querySelector('small').textContent = open ? t.sub : L('msgs')(lv.len);
+    b.querySelector('.st').textContent = done ? `${L('done')} ${done}` : open ? L('msgs')(lv.len) : L('locked');
+    if (open) b.onclick = () => { curLevel = i; start(); };
+    box.appendChild(b);
+  });
+}
+function showLevels() {
+  ['start', 'over', 'win'].forEach(id => document.getElementById(id).classList.add('hidden'));
+  renderLevels(); document.getElementById('levels').classList.remove('hidden');
+}
+function levelWon() {
+  if (!S.running) return;
+  S.running = false; firing = false;
+  const lv = LEVELS[curLevel], bonus = lv.len * 10;
+  S.passed = S.total;
+  S.score += bonus;
+  LVL.done[lv.id] = Math.max(LVL.done[lv.id] || 0, S.score);
+  LVL.open = Math.max(LVL.open, Math.min(LEVELS.length, curLevel + 2));
+  saveLevels();
+  if (S.score > best) { best = S.score; localStorage.setItem(BEST_KEY, best); if (cloud()) tg.CloudStorage.setItem(BEST_KEY, String(best)); }
+  showBest(); haptic('heavy');
+  document.getElementById('winChat').textContent = `${lv.ava} ${lv[LANG].title}`;
+  document.getElementById('winScore').textContent = S.score;
+  document.getElementById('winStats').textContent = L('winStats')(S.kills, bonus) + (curLevel + 1 >= LEVELS.length ? '. ' + L('lastChat') : '');
+  document.getElementById('next').classList.toggle('hidden', curLevel + 1 >= LEVELS.length);
+  document.getElementById('win').classList.remove('hidden');
+}
 function start() {
-  document.getElementById('start').classList.add('hidden');
-  document.getElementById('over').classList.add('hidden');
+  ['start', 'over', 'levels', 'win'].forEach(id => document.getElementById(id).classList.add('hidden'));
   targetX = null; firing = false;
-  reset(); setWeapon('pistol'); showHint();
+  useContent(); reset(); setWeapon('pistol'); showHint();
 }
 function gameOver(why) {
   if (!S.running) return;
@@ -857,7 +1030,12 @@ function gameOver(why) {
   document.getElementById('overStats').textContent = L('stats')(S.maxH, S.kills);
   setTimeout(() => document.getElementById('over').classList.remove('hidden'), 600);
 }
-document.getElementById('play').onclick = start;
+document.getElementById('play').onclick = showLevels;
+document.getElementById('lvlBack').onclick = () => { document.getElementById('levels').classList.add('hidden'); document.getElementById('start').classList.remove('hidden'); };
+document.getElementById('next').onclick = () => { curLevel = Math.min(curLevel + 1, LEVELS.length - 1); start(); };
+document.getElementById('winMenu').onclick = showLevels;
+if (tg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9'))
+  tg.CloudStorage.getItem(PROG_KEY, (e, v) => { if (!e && v) { try { const c = JSON.parse(v); if (c.open > LVL.open) { LVL = c; localStorage.setItem(PROG_KEY, v); } } catch (x) {} } });
 document.getElementById('again').onclick = start;
 document.getElementById('share').onclick = () => {
   const text = L('brag')(S.maxH, S.score);
@@ -875,7 +1053,7 @@ function setPaused(v) {
 }
 $('pauseBtn').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); setPaused(true); });
 $('resume').onclick = () => setPaused(false);
-$('toMenu').onclick = () => { $('pause').classList.add('hidden'); S.paused = false; S.running = false; $('start').classList.remove('hidden'); };
+$('toMenu').onclick = () => { $('pause').classList.add('hidden'); S.paused = false; S.running = false; showLevels(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
 if (tg && tg.onEvent) tg.onEvent('deactivated', () => setPaused(true));
 function openSettings(from) {

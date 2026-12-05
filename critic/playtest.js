@@ -83,21 +83,23 @@ const AUDIT = (JUMP) => {
     if (fire && (fire.width < 44 || fire.height < 44)) findings.push({ sev: 'high', area: 'UX', vp: tag, text: `Кнопка огня меньше 44px (${fire.width}×${fire.height})` });
 
     await page.click('#play');
+    await page.click('#lvlList .lvl');   // первый чат из списка
     await page.evaluate(BOT);
     const audits = [];
-    let deaths = [];
+    let deaths = [], wins = [];
     for (let s = 0; s < RUN_SECONDS; s += 5) {
       await page.waitForTimeout(5000);
       audits.push(await page.evaluate(AUDIT, JUMP_LIMIT));
       if (s === 5) await page.screenshot({ path: path.join(OUT, `${tag}-2-play.png`) });
-      const st = await page.evaluate(() => ({ running: S.running, why: document.getElementById('overWhy').textContent }));
-      if (!st.running) { deaths.push(st.why); await page.screenshot({ path: path.join(OUT, `${tag}-3-over.png`) }); await page.click('#again'); }
+      const st = await page.evaluate(() => ({ running: S.running, paused: !!S.paused, won: !document.getElementById('win').classList.contains('hidden'), why: document.getElementById('overWhy').textContent, level: S.level }));
+      if (st.won) { wins.push(st.level); await page.screenshot({ path: path.join(OUT, `${tag}-3-win.png`) }); await page.click('#next'); }
+      else if (!st.running) { deaths.push(st.why); await page.screenshot({ path: path.join(OUT, `${tag}-3-over.png`) }); await page.click('#again'); }
     }
-    const res = await page.evaluate(() => ({ h: S.maxH, score: S.score, kills: S.kills, frames: __stats.frames, slow: __stats.slow }));
+    const res = await page.evaluate(() => ({ passed: S.passed, total: S.total, level: S.level, h: S.maxH, score: S.score, kills: S.kills, frames: __stats.frames, slow: __stats.slow }));
     await page.screenshot({ path: path.join(OUT, `${tag}-4-late.png`) });
     const sum = audits.reduce((a, x) => ({ overlaps: a.overlaps + x.overlaps, gaps: a.gaps.concat(x.gaps), textOverflow: a.textOverflow.concat(x.textOverflow), offscreen: a.offscreen + x.offscreen }), { overlaps: 0, gaps: [], textOverflow: [], offscreen: 0 });
     const slowPct = Math.round(100 * res.slow / Math.max(1, res.frames));
-    runs.push({ tag, ...res, slowPct, deaths, errors, ...sum });
+    runs.push({ tag, ...res, slowPct, deaths, wins, errors, ...sum });
 
     if (errors.length) findings.push({ sev: 'high', area: 'Код', vp: tag, text: `Ошибки JS: ${[...new Set(errors)].slice(0, 3).join(' | ')}` });
     if (sum.overlaps) findings.push({ sev: 'medium', area: 'Раскладка', vp: tag, text: `Сообщения налезают друг на друга: ${sum.overlaps} раз` });
@@ -105,15 +107,15 @@ const AUDIT = (JUMP) => {
     if (sum.textOverflow.length) findings.push({ sev: 'medium', area: 'Дизайн', vp: tag, text: `Текст не влезает в пузырь: ${[...new Set(sum.textOverflow)].slice(0, 5).join(' / ')}` });
     if (sum.offscreen) findings.push({ sev: 'medium', area: 'Раскладка', vp: tag, text: `Пузыри выходят за край экрана: ${sum.offscreen}` });
     if (slowPct > 10) findings.push({ sev: 'medium', area: 'Скорость', vp: tag, text: `Медленные кадры: ${slowPct}%` });
-    if (res.h < 120) findings.push({ sev: 'medium', area: 'Геймплей', vp: tag, text: `Бот поднялся только на ${res.h} за ${RUN_SECONDS} с: слишком сложно или застревает` });
+    if (res.h < 120 && !wins.length) findings.push({ sev: 'medium', area: 'Геймплей', vp: tag, text: `Бот поднялся только на ${res.h} за ${RUN_SECONDS} с: слишком сложно или застревает` });
     await page.close();
   }
   await browser.close();
 
   const md = [
     `# Отчёт критика — ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`, '',
-    '## Прогоны бота', '', '| экран/тема | высота | очки | сбито | смерти | медленные кадры |', '|---|---|---|---|---|---|',
-    ...runs.map(r => `| ${r.tag} | ${r.h} | ${r.score} | ${r.kills} | ${r.deaths.length ? r.deaths.join('; ') : '—'} | ${r.slowPct}% |`),
+    '## Прогоны бота', '', '| экран/тема | чат (уровень) | пройдено сообщений | высота | очки | сбито | пройдено чатов | смерти | медленные кадры |', '|---|---|---|---|---|---|---|---|---|',
+    ...runs.map(r => `| ${r.tag} | ${r.level + 1} | ${r.passed}/${r.total} | ${r.h} | ${r.score} | ${r.kills} | ${r.wins.length} | ${r.deaths.length ? r.deaths.join('; ') : '—'} | ${r.slowPct}% |`),
     '', '## Автоматические находки', '',
     ...(findings.length ? findings.map(f => `- **[${f.sev}] ${f.area}** (${f.vp}): ${f.text}`) : ['Автопроверки ничего не нашли. Остаётся визуальный разбор скриншотов по CRITIC.md.']),
     '', 'Скриншоты: `critic/out/*.png`.',
