@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Вверх по чату</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #dfe8d8);
+    --bg2: var(--tg-theme-secondary-bg-color, #ffffff);
+    --text: var(--tg-theme-text-color, #1b1f1a);
+    --hint: var(--tg-theme-hint-color, #7d8a7a);
+    --accent: var(--tg-theme-button-color, #3a8fd9);
+    --accent-text: var(--tg-theme-button-text-color, #ffffff);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    user-select: none; -webkit-user-select: none; touch-action: none;
+  }
+  #app { position: relative; height: var(--tg-viewport-stable-height, 100vh); max-width: 480px; margin: 0 auto; overflow: hidden; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud {
+    position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 14px; font-weight: 800; font-size: 20px; pointer-events: none; z-index: 2;
+    color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.45);
+  }
+  #weapon { font-size: 15px; font-weight: 700; background: rgba(0,0,0,.25); border-radius: 12px; padding: 3px 10px; min-width: 10px; }
+  #weapon:empty { display: none; }
+  #fire {
+    position: absolute; right: 14px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 3;
+    width: 82px; height: 82px; border-radius: 50%; border: none; font-size: 36px;
+    background: var(--accent); color: var(--accent-text); box-shadow: 0 6px 18px rgba(0,0,0,.25); opacity: .92;
+  }
+  #fire:active, #fire.held { transform: scale(.92); }
+  .hint {
+    position: absolute; left: 0; right: 0; bottom: calc(112px + env(safe-area-inset-bottom)); text-align: center; z-index: 2;
+    color: var(--hint); font-size: 14px; pointer-events: none; transition: opacity .6s;
+  }
+  .screen {
+    position: absolute; inset: 0; z-index: 5; background: var(--bg); padding: 24px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px;
+  }
+  .screen h1 { margin: 0; font-size: 32px; }
+  .screen p { margin: 0; color: var(--hint); font-size: 15px; line-height: 1.45; max-width: 330px; }
+  .demo { font-size: 56px; }
+  .how { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; text-align: left; font-size: 15px; max-width: 320px; }
+  .how b { font-size: 22px; text-align: center; }
+  .big { font-size: 60px; font-weight: 900; line-height: 1; }
+  .btn { border: none; border-radius: 14px; padding: 15px 40px; font-size: 17px; font-weight: 700; background: var(--accent); color: var(--accent-text); }
+  .btn.ghost { background: var(--bg2); color: var(--text); padding: 12px 28px; font-size: 15px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas>
+  <div class="hud"><div id="score">0</div><div id="weapon"></div><div id="lives">❤️❤️❤️</div></div>
+  <div class="hint" id="hint">Веди пальцем влево-вправо · жми 🔫 чтобы стрелять</div>
+  <button id="fire">🔫</button>
+
+  <div class="screen" id="start">
+    <div class="demo">🏃‍♂️💬</div>
+    <h1>Вверх по чату</h1>
+    <p>Переписка разрослась на 3000 сообщений. Прыгай по ним наверх и расстреливай всё, что бесит.</p>
+    <div class="how">
+      <b>👆</b><span>веди пальцем, чтобы бежать</span>
+      <b>🔫</b><span>стреляй по сообщениям и фото</span>
+      <b>🟥</b><span>красные сообщения кусаются, их только сбивать</span>
+      <b>⚠️</b><span>сбитое сообщение больше не держит</span>
+      <b>🎁</b><span>из сбитых выпадает оружие: 💥 🌀 ⚡ 🚀</span>
+    </div>
+    <p id="bestStart"></p>
+    <button class="btn" id="play">Поехали</button>
+  </div>
+
+  <div class="screen hidden" id="over">
+    <p id="overWhy">Улетел вниз</p>
+    <div class="big" id="final">0</div>
+    <p id="overStats"></p>
+    <p id="bestOver"></p>
+    <button class="btn" id="again">Ещё раз</button>
+    <button class="btn ghost" id="share">Похвастаться</button>
+  </div>
+</div>
+
+<script>
+// ================= Telegram =================
+const tg = window.Telegram && window.Telegram.WebApp;
+const inTg = !!(tg && tg.initData);
+if (tg) { tg.ready(); tg.expand(); try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {} }
+const haptic = (s) => { try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(s); } catch (e) {} };
+const cssVar = (n, f) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || f;
+
+// ================= Канвас =================
+const app = document.getElementById('app');
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let VW, VH, DPR;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  VW = app.clientWidth; VH = app.clientHeight;
+  cv.width = VW * DPR; cv.height = VH * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+addEventListener('resize', resize); resize();
+
+let C = {};
+function readColors() {
+  C = {
+    bg: cssVar('--tg-theme-bg-color', '#dfe8d8'),
+    inBubble: cssVar('--tg-theme-secondary-bg-color', '#ffffff'),
+    outBubble: cssVar('--tg-theme-button-color', '#3a8fd9'),
+    outText: cssVar('--tg-theme-button-text-color', '#ffffff'),
+    text: cssVar('--tg-theme-text-color', '#1b1f1a'),
+    hint: cssVar('--tg-theme-hint-color', '#7d8a7a'),
+    bad: '#e5484d',
+  };
+}
+
+// ================= Контент чата =================
+const PHRASES = ['Привет!', 'Ты где?', 'ок', 'Скинь фото', 'Купи хлеба', 'Созвон в 10', 'ахахах',
+  'Ну такое', 'Я уже выхожу', 'Кто брал зарядку?', 'Посмотри потом', '+', 'Норм', 'Завтра?',
+  'Через 5 минут буду', 'Ты видел это?', 'Спасибо!', 'Ладно', 'Ну ты даёшь', 'Сколько с меня?'];
+const STICKERS = ['😂', '🐈', '👍', '🔥', '🙈', '🥲', '🤡', '🍕'];
+const PHOTOS = ['🏔️', '🐈', '🍕', '🏖️', '🐶', '🎂', '🚗', '🌅'];
+const ENEMIES = [
+  { who: 'Начальник', text: 'Срочно! На минутку' },
+  { who: 'Спам', text: 'Вы выиграли iPhone' },
+  { who: 'Банк', text: 'Одобрен кредит 0%' },
+  { who: 'Домовой чат', text: 'Кто паркуется у 3 подъезда?!' },
+  { who: 'Бывший', text: 'Привет, как дела?)' },
+  { who: 'Курьер', text: 'Буду с 9 до 21' },
+];
+const NAMES = [['Мама', '#e17076'], ['Вася', '#7bc862'], ['Лена', '#65aadd'], ['Дима', '#a695e7'], ['Оля', '#ee7aae'], ['Серёга', '#6ec9cb'], ['Бабушка', '#faa774']];
+const DATES = ['Вчера', 'Сегодня', 'Понедельник', '12 ноября', 'Пятница', '31 декабря', 'Суббота'];
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rand = (a, b) => a + Math.random() * (b - a);
+
+ctx.font = '15px -apple-system, Segoe UI, Roboto, sans-serif';
+function makeBubble(y, opts = {}) {
+  const r = Math.random();
+  const side = opts.side || (Math.random() < 0.5 ? 'in' : 'out');
+  let b;
+  if (opts.kind === 'system') {
+    const text = opts.text || 'Начало переписки';
+    ctx.font = '600 13px -apple-system, Segoe UI, Roboto, sans-serif';
+    b = { kind: 'system', w: ctx.measureText(text).width + 36, h: 28, hp: 999, text };
+    b.x = (VW - b.w) / 2;
+  } else if (r < 0.16) {
+    b = { kind: 'photo', w: rand(130, 170), h: rand(90, 115), hp: 4, emoji: pick(PHOTOS), hue: rand(0, 360) };
+  } else if (r < 0.28) {
+    b = { kind: 'voice', w: 170, h: 46, hp: 2, dur: `0:${String(Math.floor(rand(5, 59))).padStart(2, '0')}`, bars: Array.from({ length: 22 }, () => rand(.2, 1)) };
+  } else if (r < 0.38) {
+    b = { kind: 'sticker', w: 72, h: 72, hp: 1, emoji: pick(STICKERS) };
+  } else {
+    let text = pick(PHRASES);
+    while (text === makeBubble.last) text = pick(PHRASES);
+    makeBubble.last = text;
+    ctx.font = '15px -apple-system, Segoe UI, Roboto, sans-serif';
+    b = { kind: 'text', w: Math.max(96, Math.min(ctx.measureText(text).width + (side === 'out' ? 82 : 64), VW * 0.7)), h: 40, hp: 2, text };
+  }
+  b.side = side;
+  if (b.x === undefined) placeX(b);
+  b.y = y; b.maxHp = b.hp; b.flash = 0;
+  b.time = `${String(Math.floor(rand(8, 23))).padStart(2, '0')}:${String(Math.floor(rand(0, 59))).padStart(2, '0')}`;
+  return b;
+}
+// как в настоящем чате: входящие прижаты влево (место под аватарку), исходящие вправо
+const AV = 40;
+function placeX(b) {
+  if (b.kind === 'system') { b.x = (VW - b.w) / 2; return; }
+  b.w = Math.min(b.w, VW - AV - 24);
+  b.x = b.side === 'in' ? AV + 6 : VW - b.w - 10;
+}
+function makeEnemy(y) {
+  const e = pick(ENEMIES);
+  ctx.font = '600 14px -apple-system, Segoe UI, Roboto, sans-serif';
+  const w = Math.min(Math.max(ctx.measureText(e.text).width, ctx.measureText(e.who).width) + 30, VW * 0.7);
+  return { kind: 'enemy', who: e.who, text: e.text, w, h: 52, x: rand(10, VW - w - 10), y, hp: 3, maxHp: 3,
+    vx: rand(50, 90) * (Math.random() < .5 ? -1 : 1), flash: 0 };
+}
+
+// ================= Оружие =================
+const WEAPONS = {
+  pistol:  { icon: '🔫', name: 'Пистолет', cd: .14 },
+  shotgun: { icon: '💥', name: 'Дробовик', cd: .3,  dur: 10 },
+  smg:     { icon: '🌀', name: 'Автомат',  cd: .055, dur: 8 },
+  laser:   { icon: '⚡', name: 'Лазер',    cd: .1,  dur: 8 },
+  rocket:  { icon: '🚀', name: 'Ракеты',   cd: .45, dur: 10 },
+};
+const DROPS = ['shotgun', 'smg', 'laser', 'rocket'];
+
+// ================= Состояние =================
+const G = 2000, JUMP = 940, MOVE = 420;
+let S;   // состояние раунда
+function reset() {
+  readColors();
+  S = {
+    running: true, t: 0, camY: 0, score: 0, kills: 0, shot: 0, lives: 3, inv: 0,
+    p: { x: VW / 2 - 11, y: VH - 120, w: 22, h: 34, vx: 0, vy: -JUMP, face: 1 },
+    bubbles: [], enemies: [], respawn: [], bullets: [], pickups: [], weapon: 'pistol', wTime: 0, parts: [], floats: [], topY: VH - 60, fireCd: 0, maxH: 0, shake: 0,
+  };
+  const start = makeBubble(VH - 60, { kind: 'system' });
+  S.bubbles.push(start);
+  S.topY = start.y;
+  fillUp();
+}
+const MAX_STEP = 185;  // верх следующего пузыря не выше прыжка (~220px)
+function fillUp() {
+  while (S.topY > S.camY - 200) {
+    const height = (VH - S.topY);
+    const hard = Math.min(height / 6000, 1);          // 0 в начале, 1 примерно на высоте 600
+    let b;
+    S.sinceDate = (S.sinceDate || 0) + 1;
+    if (!S.group || S.group.left <= 0) {
+      // новая «пачка» сообщений от одного человека
+      if (S.sinceDate > 14 && Math.random() < .5) {
+        S.sinceDate = 0;
+        b = makeBubble(0, { kind: 'system', text: pick(DATES) });
+        b.y = S.topY - rand(60, 100) - b.h;
+        S.bubbles.push(b); S.topY = b.y; S.group = null;
+        continue;
+      }
+      const side = S.group ? (Math.random() < .8 ? (S.group.side === 'in' ? 'out' : 'in') : S.group.side) : 'in';
+      S.group = { side, left: 1 + Math.floor(rand(0, 3.2 - hard)), who: pick(NAMES), first: true };
+    }
+    const g = S.group;
+    b = makeBubble(0, { side: g.side });
+    // внутри пачки сообщения идут плотно, между пачками зазор больше
+    const gap = g.first ? rand(34, 60) + hard * 40 : rand(6, 14) + hard * 30;
+    b.y = S.topY - Math.min(gap, MAX_STEP - b.h) - b.h;
+    if (g.first) { b.tail = true; if (g.side === 'in') b.avatar = g.who; }
+    g.left--; g.first = false;
+    if (g.left === 0 && g.side === 'in' && (b.kind === 'text' || b.kind === 'voice')) { b.name = g.who; b.h += 18; b.y -= 18; }
+    S.bubbles.push(b);
+    S.topY = b.y;
+    const enemyChance = Math.min(0.06 + height / 25000, 0.28);
+    if (height > 600 && Math.random() < enemyChance) S.enemies.push(makeEnemy(S.topY - rand(30, 60)));
+  }
+}
+
+// ================= Ввод =================
+let steerId = null, steerX = 0, targetX = null, firing = false;
+const keys = {};
+cv.addEventListener('pointerdown', e => { steerId = e.pointerId; steerX = e.clientX; cv.setPointerCapture(e.pointerId); hideHint(); });
+cv.addEventListener('pointermove', e => {
+  if (e.pointerId !== steerId || !S || !S.running) return;
+  const dx = e.clientX - steerX; steerX = e.clientX;
+  targetX = (targetX === null ? S.p.x : targetX) + dx * 1.3;
+});
+const endSteer = e => { if (e.pointerId === steerId) { steerId = null; } };
+cv.addEventListener('pointerup', endSteer); cv.addEventListener('pointercancel', endSteer);
+const fireBtn = document.getElementById('fire');
+fireBtn.addEventListener('pointerdown', e => { e.preventDefault(); firing = true; fireBtn.classList.add('held'); hideHint(); });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => fireBtn.addEventListener(ev, () => { firing = false; fireBtn.classList.remove('held'); }));
+addEventListener('keydown', e => { keys[e.key] = true; if (e.key === ' ') firing = true; });
+addEventListener('keyup', e => { keys[e.key] = false; if (e.key === ' ') firing = false; });
+let hintHidden = false;
+function hideHint() { if (!hintHidden) { hintHidden = true; setTimeout(() => document.getElementById('hint').style.opacity = 0, 1500); } }
+
+// ================= Звук =================
+let ac;
+function sfx(type) {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    if (type === 'shot') { o.type = 'square'; o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(220, t + .06); g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.001, t + .07); }
+    if (type === 'jump') { o.type = 'sine'; o.frequency.setValueAtTime(300, t); o.frequency.exponentialRampToValueAtTime(620, t + .1); g.gain.setValueAtTime(.06, t); g.gain.exponentialRampToValueAtTime(.001, t + .12); }
+    if (type === 'pop') { o.type = 'triangle'; o.frequency.setValueAtTime(500, t); o.frequency.exponentialRampToValueAtTime(80, t + .18); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .2); }
+    if (type === 'rocket') { o.type = 'sawtooth'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(420, t + .2); g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.001, t + .22); }
+    if (type === 'boom') { o.type = 'sawtooth'; o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(30, t + .35); g.gain.setValueAtTime(.2, t); g.gain.exponentialRampToValueAtTime(.001, t + .35); }
+    if (type === 'pickup') { o.type = 'sine'; o.frequency.setValueAtTime(520, t); o.frequency.setValueAtTime(780, t + .07); o.frequency.setValueAtTime(1040, t + .14); g.gain.setValueAtTime(.08, t); g.gain.exponentialRampToValueAtTime(.001, t + .25); }
+    if (type === 'hurt') { o.type = 'sawtooth'; o.frequency.setValueAtTime(200, t); o.frequency.exponentialRampToValueAtTime(60, t + .3); g.gain.setValueAtTime(.1, t); g.gain.exponentialRampToValueAtTime(.001, t + .3); }
+    o.connect(g).connect(ac.destination); o.start(); o.stop(t + .35);
+  } catch (e) {}
+}
+
+// ================= Логика =================
+function overlap(a, b) { return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; }
+function bubbleColor(b) {
+  if (b.kind === 'enemy') return C.bad;
+  if (b.kind === 'photo') return `hsl(${b.hue},55%,62%)`;
+  if (b.kind === 'sticker') return '#f2c14e';
+  return b.side === 'out' ? C.outBubble : C.inBubble;
+}
+function shatter(b, n = 46) {
+  const col = bubbleColor(b);
+  for (let i = 0; i < n && S.parts.length < 900; i++) {
+    const x = b.x + Math.random() * b.w, y = b.y + Math.random() * b.h;
+    const a = Math.atan2(y - (b.y + b.h / 2), x - (b.x + b.w / 2));
+    const v = rand(80, 340);
+    S.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, s: rand(3, 7), life: rand(.6, 1.3), col });
+  }
+}
+function floatText(x, y, text, col) { S.floats.push({ x, y, text, col, life: .8 }); }
+function setWeapon(w) {
+  S.weapon = w; S.wTime = WEAPONS[w].dur || 0;
+  document.getElementById('fire').textContent = WEAPONS[w].icon;
+}
+function damage(hit, n) {
+  if (hit.dead) return;
+  hit.hp -= n; hit.flash = .1;
+  if (hit.hp > 0) { haptic('light'); return; }
+  hit.dead = true; shatter(hit, hit.kind === 'photo' ? 70 : 46);
+  const pts = hit.kind === 'enemy' ? 50 : hit.kind === 'photo' ? 15 : 5;
+  S.score += pts; floatText(hit.x + hit.w / 2, hit.y, '+' + pts, hit.kind === 'enemy' ? C.bad : C.text);
+  // на месте сбитого сообщения через пару секунд приходит новое: так лестница не обрывается
+  if (hit.kind !== 'enemy') S.respawn.push({ y: hit.y + hit.h, x: hit.x, side: hit.side, t: 2.2 });
+  if (hit.kind === 'enemy') { S.kills++; S.shake = .25; haptic('heavy'); } else haptic('medium');
+  // иногда из сбитого выпадает оружие: из «бесячих» чаще
+  const chance = hit.kind === 'enemy' ? .55 : hit.kind === 'photo' ? .22 : .1;
+  if (Math.random() < chance) {
+    const pool = DROPS.filter(d => d !== S.weapon);
+    S.pickups.push({ type: pick(pool), x: hit.x + hit.w / 2 - 17, y: hit.y, w: 34, h: 34, vy: -160, life: 7 });
+  }
+  sfx('pop');
+}
+function explode(x, y) {
+  const R = 95;
+  S.shake = .3; haptic('heavy'); sfx('boom');
+  for (let k = 0; k < 40 && S.parts.length < 900; k++) {
+    const a = rand(0, 7), v = rand(100, 380);
+    S.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: rand(3, 7), life: rand(.3, .7), col: pick(['#ffd23f', '#ff9d2e', '#e5484d']) });
+  }
+  for (const t of S.enemies.concat(S.bubbles)) {
+    if (t.dead || t.kind === 'system') continue;
+    const cx = Math.max(t.x, Math.min(x, t.x + t.w)), cy = Math.max(t.y, Math.min(y, t.y + t.h));
+    if ((cx - x) ** 2 + (cy - y) ** 2 < R * R) damage(t, 3);
+  }
+}
+
+function update(dt) {
+  const p = S.p;
+  S.t += dt;
+  // движение
+  let ax = 0;
+  if (keys.ArrowLeft || keys.a) ax = -1;
+  if (keys.ArrowRight || keys.d) ax = 1;
+  if (ax) { p.vx = ax * MOVE; targetX = null; }
+  else if (targetX !== null) {
+    targetX = Math.max(-10, Math.min(VW - p.w + 10, targetX));
+    p.vx = Math.max(-MOVE * 1.6, Math.min(MOVE * 1.6, (targetX - p.x) * 12));
+  } else p.vx *= 0.8;
+  if (Math.abs(p.vx) > 20) p.face = Math.sign(p.vx);
+  p.x += p.vx * dt;
+  if (p.x < -p.w) { p.x = VW; if (targetX !== null) targetX = p.x; }
+  if (p.x > VW) { p.x = -p.w; if (targetX !== null) targetX = p.x; }
+
+  const prevBottom = p.y + p.h;
+  p.vy += G * dt; p.y += p.vy * dt;
+  // приземление на пузырь (только сверху и при падении)
+  if (p.vy > 0) {
+    for (const b of S.bubbles) {
+      if (b.dead) continue;
+      if (prevBottom <= b.y + 2 && p.y + p.h >= b.y && p.x + p.w > b.x + 4 && p.x < b.x + b.w - 4) {
+        p.y = b.y - p.h; p.vy = -JUMP; b.squash = 1; sfx('jump'); break;
+      }
+    }
+  }
+  // камера едет только вверх
+  const want = p.y - VH * 0.42;
+  if (want < S.camY) S.camY += (want - S.camY) * Math.min(1, dt * 8);
+  const height = Math.max(0, Math.round((VH - 120 - p.y) / 10));
+  if (height > S.maxH) { S.score += height - S.maxH; S.maxH = height; }
+  fillUp();
+
+  // стрельба
+  S.fireCd -= dt;
+  if (S.weapon !== 'pistol') { S.wTime -= dt; if (S.wTime <= 0) setWeapon('pistol'); }
+  if (firing && S.fireCd <= 0) {
+    const w = S.weapon, bx = p.x + p.w / 2 - 2, by = p.y - 4;
+    S.fireCd = WEAPONS[w].cd;
+    if (w === 'shotgun') [-260, -90, 90, 260].forEach(vx => S.bullets.push({ x: bx, y: by, vx, vy: -1000, life: .35 }));
+    else if (w === 'laser') S.bullets.push({ x: bx, y: by, vx: 0, vy: -1600, life: .5, pierce: true, hitSet: new Set(), laser: true });
+    else if (w === 'rocket') S.bullets.push({ x: bx - 2, y: by, vx: 0, vy: -650, life: .9, rocket: true });
+    else S.bullets.push({ x: bx + (w === 'smg' ? rand(-6, 6) : 0), y: by, vx: 0, vy: -1100, life: .45 });
+    sfx(w === 'rocket' ? 'rocket' : 'shot'); S.shot++;
+  }
+  for (let i = S.bullets.length - 1; i >= 0; i--) {
+    const u = S.bullets[i]; u.x += (u.vx || 0) * dt; u.y += u.vy * dt; u.life -= dt;
+    const box = { x: u.x, y: u.y, w: u.rocket ? 8 : 4, h: u.laser ? 26 : 12 };
+    if (u.rocket && Math.random() < .7) S.parts.push({ x: u.x + 2, y: u.y + 14, vx: rand(-30, 30), vy: rand(40, 120), s: rand(2, 5), life: .35, col: '#ff9d2e' });
+    const targets = S.enemies.filter(e => !e.dead).concat(S.bubbles.filter(b => !b.dead && b.kind !== 'system'));
+    const hit = targets.find(t => overlap(box, t) && !(u.hitSet && u.hitSet.has(t)));
+    if (hit) {
+      if (u.rocket) {
+        explode(u.x + 4, u.y);
+        S.bullets.splice(i, 1); continue;
+      }
+      damage(hit, 1);
+      if (u.pierce) u.hitSet.add(hit);
+      else { S.bullets.splice(i, 1); continue; }
+    }
+    if (u.life <= 0) S.bullets.splice(i, 1);
+  }
+
+  // враги
+  S.inv -= dt;
+  for (const e of S.enemies) {
+    if (e.dead) continue;
+    e.x += e.vx * dt;
+    if (e.x < 6 || e.x + e.w > VW - 6) e.vx *= -1;
+    if (S.inv <= 0 && overlap(p, e)) {
+      S.lives--; S.inv = 1.4; S.shake = .35; haptic('heavy'); sfx('hurt');
+      p.vy = Math.max(p.vy, 200);
+      shatter(e, 30); e.dead = true;
+      floatText(p.x, p.y, 'ай!', C.bad);
+      if (S.lives <= 0) return gameOver('Тебя добили сообщения');
+    }
+  }
+  // подбор оружия
+  for (let i = S.pickups.length - 1; i >= 0; i--) {
+    const k = S.pickups[i];
+    k.vy = Math.min(k.vy + 500 * dt, 90); k.y += k.vy * dt; k.life -= dt;
+    if (overlap(p, k)) {
+      setWeapon(k.type); S.pickups.splice(i, 1);
+      floatText(p.x + p.w / 2, p.y - 10, WEAPONS[k.type].name + '!', C.outBubble);
+      haptic('medium'); sfx('pickup'); continue;
+    }
+    if (k.life <= 0 || k.y > S.camY + VH + 40) S.pickups.splice(i, 1);
+  }
+  // новые сообщения на месте сбитых
+  for (let i = S.respawn.length - 1; i >= 0; i--) {
+    const r = S.respawn[i]; r.t -= dt;
+    if (r.t <= 0) {
+      const nb = makeBubble(0); nb.y = r.y - nb.h; nb.pop = 1;
+      nb.side = r.side; placeX(nb);
+      S.bubbles.push(nb); S.respawn.splice(i, 1);
+    }
+  }
+  // частицы
+  for (let i = S.parts.length - 1; i >= 0; i--) {
+    const q = S.parts[i]; q.vy += G * .6 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt;
+    if (q.life <= 0) S.parts.splice(i, 1);
+  }
+  for (let i = S.floats.length - 1; i >= 0; i--) { const f = S.floats[i]; f.y -= 50 * dt; f.life -= dt; if (f.life <= 0) S.floats.splice(i, 1); }
+  for (const b of S.bubbles) { if (b.pop > 0) b.pop -= dt * 4; if (b.flash > 0) b.flash -= dt; if (b.squash > 0) b.squash -= dt * 5; }
+  for (const e of S.enemies) if (e.flash > 0) e.flash -= dt;
+  S.shake = Math.max(0, S.shake - dt);
+  if (S.banner) S.banner.life -= dt;
+  // чистим то, что ушло вниз
+  const bottom = S.camY + VH + 80;
+  S.bubbles = S.bubbles.filter(b => !b.dead && b.y < bottom);
+  S.respawn = S.respawn.filter(r => r.y < bottom + 100);
+  S.enemies = S.enemies.filter(e => !e.dead && e.y < bottom);
+  // упал
+  if (p.y > S.camY + VH + 40) gameOver('Улетел вниз');
+}
+
+// ================= Отрисовка =================
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+function drawBubble(b) {
+  const sq = b.squash > 0 ? b.squash * 3 : 0;
+  const x = b.x, y = b.y + sq, w = b.w, h = b.h - sq;
+  if (b.kind === 'system') {
+    ctx.fillStyle = 'rgba(0,0,0,.18)'; rr(x, y, w, h, 14); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = '600 13px -apple-system, Segoe UI, Roboto, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.text, x + w / 2, y + h / 2); return;
+  }
+  if (b.kind === 'sticker') {
+    ctx.font = `${h * .85}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.globalAlpha = b.flash > 0 ? .5 : 1; ctx.fillText(b.emoji, x + w / 2, y + h / 2 + 4); ctx.globalAlpha = 1; return;
+  }
+  if (b.avatar) {
+    const [nm, col] = b.avatar, ax = 6 + 17, ay = y + h - 17;
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(ax, ay, 16, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = '700 15px -apple-system, Segoe UI, Roboto, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(nm[0], ax, ay + 1);
+  }
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,.14)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
+  ctx.fillStyle = b.flash > 0 ? '#fff' : bubbleColor(b);
+  rr(x, y, w, h, 16); ctx.fill();
+  if (b.tail && b.kind !== 'enemy') {               // хвостик у нижнего сообщения пачки
+    ctx.shadowColor = 'transparent';
+    ctx.beginPath();
+    if (b.side === 'in') { ctx.moveTo(x + 10, y + h - 14); ctx.quadraticCurveTo(x + 6, y + h, x - 7, y + h); ctx.lineTo(x + 18, y + h); }
+    else { ctx.moveTo(x + w - 10, y + h - 14); ctx.quadraticCurveTo(x + w - 6, y + h, x + w + 7, y + h); ctx.lineTo(x + w - 18, y + h); }
+    ctx.fill();
+  }
+  ctx.restore();
+  let top = y;
+  if (b.name) {
+    ctx.fillStyle = b.name[1]; ctx.font = '600 13px -apple-system, Segoe UI, Roboto, sans-serif';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(b.name[0], x + 12, y + 14);
+    top = y + 18;
+  }
+  const out = b.side === 'out';
+  const tc = b.kind === 'enemy' ? '#fff' : out ? C.outText : C.text;
+  ctx.textBaseline = 'middle';
+  if (b.kind === 'text') {
+    ctx.fillStyle = tc; ctx.font = '15px -apple-system, Segoe UI, Roboto, sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(b.text, x + 12, top + (y + h - top) / 2, w - (out ? 82 : 64));
+    ctx.globalAlpha = .6; ctx.font = '11px -apple-system, Segoe UI, Roboto, sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(b.time + (out ? ' ✓✓' : ''), x + w - 8, y + h - 10); ctx.globalAlpha = 1;
+  } else if (b.kind === 'photo') {
+    ctx.font = `${Math.min(w, h) * .5}px serif`; ctx.textAlign = 'center';
+    ctx.fillText(b.emoji, x + w / 2, y + h / 2 + 3);
+  } else if (b.kind === 'voice') {
+    const vy = top + (y + h - top) / 2;
+    ctx.fillStyle = tc; ctx.beginPath(); ctx.arc(x + 23, vy, 14, 0, 7); ctx.globalAlpha = .9; ctx.fill(); ctx.globalAlpha = 1;
+    ctx.fillStyle = out ? C.outBubble : C.inBubble; ctx.beginPath();
+    ctx.moveTo(x + 19, vy - 7); ctx.lineTo(x + 30, vy); ctx.lineTo(x + 19, vy + 7); ctx.fill();
+    ctx.fillStyle = tc; ctx.globalAlpha = .7;
+    b.bars.forEach((v, i) => { const bh = v * 18; ctx.fillRect(x + 46 + i * 4.2, vy - bh / 2, 2.5, bh); });
+    ctx.font = '11px -apple-system, Segoe UI, Roboto, sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(b.dur, x + w - 8, y + h - 9); ctx.globalAlpha = 1;
+  } else if (b.kind === 'enemy') {
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+    ctx.font = '700 12px -apple-system, Segoe UI, Roboto, sans-serif'; ctx.fillText(b.who, x + 12, y + 16, w - 20);
+    ctx.font = '600 14px -apple-system, Segoe UI, Roboto, sans-serif'; ctx.fillText(b.text, x + 12, y + 35, w - 20);
+    // полоска здоровья
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x + 12, y + h - 6, w - 24, 2);
+    ctx.fillStyle = '#fff'; ctx.fillRect(x + 12, y + h - 6, (w - 24) * b.hp / b.maxHp, 2);
+  }
+  // трещины на побитых
+  if (b.hp < b.maxHp && b.kind !== 'enemy') {
+    ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1.5; ctx.beginPath();
+    const cx = x + w * .5, cy = y + h * .5;
+    for (let k = 0; k < (b.maxHp - b.hp) * 2; k++) {
+      const a = k * 2.1; ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * w * .3, cy + Math.sin(a) * h * .4);
+    }
+    ctx.stroke();
+  }
+}
+function drawPlayer(p) {
+  if (S.inv > 0 && Math.floor(S.inv * 12) % 2) return;
+  const cx = p.x + p.w / 2, top = p.y, leg = p.vy < 0 ? 5 : 2;
+  const body = () => {
+    ctx.beginPath(); ctx.moveTo(cx, top + 12); ctx.lineTo(cx, top + 24);       // тело
+    ctx.moveTo(cx, top + 24); ctx.lineTo(cx - leg, top + 34);
+    ctx.moveTo(cx, top + 24); ctx.lineTo(cx + leg, top + 34);
+    ctx.moveTo(cx, top + 15); ctx.lineTo(cx + 2 * p.face, top + 3);           // рука с пушкой вверх
+    ctx.moveTo(cx, top + 15); ctx.lineTo(cx - 8 * p.face, top + 21);
+  };
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = ctx.fillStyle = '#fff'; ctx.lineWidth = 6;                 // обводка
+  ctx.beginPath(); ctx.arc(cx, top + 6, 8, 0, 7); ctx.fill(); body(); ctx.stroke();
+  ctx.strokeStyle = ctx.fillStyle = '#1b1f1a'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(cx, top + 6, 6, 0, 7); ctx.fill(); body(); ctx.stroke();
+  ctx.fillStyle = C.bad; ctx.fillRect(cx + 2 * p.face - 2, top - 3, 4, 7);    // пушка
+}
+// ---------- обои чата: время суток меняется по мере подъёма ----------
+const SKY = [
+  { name: '☀️ Утро',         c: ['#fbe3c8', '#f6c9a8', '#d7ead2', '#b5ddcf'], dark: false },
+  { name: '🌤️ День',          c: ['#cfe8b8', '#a6d7ae', '#e2efa9', '#86cdbf'], dark: false },
+  { name: '🌇 Вечер',         c: ['#f7b994', '#ec90ab', '#b892dc', '#f4d384'], dark: false },
+  { name: '🌙 Ночь',          c: ['#33407a', '#4b3485', '#22587a', '#3f2d66'], dark: true },
+  { name: '🌌 Глубокая ночь', c: ['#161a33', '#28183f', '#112d3f', '#201535'], dark: true },
+];
+const SKY_STEP = 250;   // единиц высоты на одну смену неба
+const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mixA = (a, b, t, al) => { const A = hex2rgb(a), B = hex2rgb(b); return `rgba(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')},${al})`; };
+const mix = (a, b, t) => mixA(a, b, t, 1);
+function skyAt(h) {
+  const f = h / SKY_STEP, i = Math.min(Math.floor(f), SKY.length - 1), j = Math.min(i + 1, SKY.length - 1);
+  // плавный переход в последней трети отрезка
+  const t = i === j ? 0 : Math.max(0, (f - i - .66) / .34);
+  return { i, cols: SKY[i].c.map((c, k) => mix(c, SKY[j].c[k], t)), clear: SKY[i].c.map((c, k) => mixA(c, SKY[j].c[k], t, 0)), dark: t > .5 ? SKY[j].dark : SKY[i].dark };
+}
+// узор-дудлы как на обоях Telegram, рисуется один раз в плитку
+function makeDoodles() {
+  const T = 220, c = document.createElement('canvas'); c.width = c.height = T * DPR;
+  const g = c.getContext('2d'); g.scale(DPR, DPR);
+  g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.lineCap = g.lineJoin = 'round';
+  const shapes = [
+    (x, y) => { g.moveTo(x, y + 4); g.bezierCurveTo(x - 9, y - 4, x - 5, y - 11, x, y - 5); g.bezierCurveTo(x + 5, y - 11, x + 9, y - 4, x, y + 4); },          // сердце
+    (x, y) => { for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + k * 4 * Math.PI / 5; g[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * 9, y + Math.sin(a) * 9); } g.closePath(); }, // звезда
+    (x, y) => { g.roundRect ? g.roundRect(x - 11, y - 8, 22, 14, 6) : g.rect(x - 11, y - 8, 22, 14); g.moveTo(x - 5, y + 6); g.lineTo(x - 8, y + 11); g.lineTo(x, y + 6); }, // облачко-сообщение
+    (x, y) => { g.moveTo(x + 9, y); g.arc(x, y, 9, 0, 7); g.moveTo(x - 4, y + 2); g.quadraticCurveTo(x, y + 6, x + 4, y + 2); g.moveTo(x - 3, y - 3); g.arc(x - 3, y - 3, .6, 0, 7); g.moveTo(x + 3, y - 3); g.arc(x + 3, y - 3, .6, 0, 7); }, // смайлик
+    (x, y) => { g.moveTo(x - 3, y + 7); g.arc(x - 6, y + 7, 3, 0, 7); g.moveTo(x - 3, y + 7); g.lineTo(x - 3, y - 8); g.lineTo(x + 7, y - 10); g.lineTo(x + 7, y + 4); }, // нота
+    (x, y) => { g.moveTo(x - 10, y - 6); g.lineTo(x + 10, y - 6); g.lineTo(x + 10, y + 7); g.lineTo(x - 10, y + 7); g.closePath(); g.moveTo(x - 10, y - 6); g.lineTo(x, y + 2); g.lineTo(x + 10, y - 6); }, // конверт
+    (x, y) => { g.moveTo(x - 4, y); g.arc(x - 6, y, 2.5, 0, 7); g.moveTo(x + 8, y); g.arc(x + 6, y, 2.5, 0, 7); g.moveTo(x - 6, y - 2.5); g.lineTo(x, y - 9); g.lineTo(x + 6, y - 2.5); }, // бантик/очки
+  ];
+  let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  for (let k = 0; k < 16; k++) {
+    const x = 18 + (k % 4) * 55 + rnd() * 16, y = 18 + Math.floor(k / 4) * 55 + rnd() * 16;
+    g.save(); g.translate(x, y); g.rotate((rnd() - .5) * .9); g.translate(-x, -y);
+    g.beginPath(); shapes[k % shapes.length](x, y); g.stroke(); g.restore();
+  }
+  return c;
+}
+let doodleTile = null, doodlePattern = null;
+function drawBg() {
+  const sky = skyAt(S.maxH);
+  S.dark = sky.dark;
+  const [c0, c1, c2, c3] = sky.cols;
+  ctx.fillStyle = c0; ctx.fillRect(0, 0, VW, VH);
+  // три мягких пятна цвета медленно плавают, как градиентные обои
+  const blobs = [[c1, .15, .2], [c2, .85, .55], [c3, .3, .9]];
+  blobs.forEach(([c, fx, fy], k) => {
+    const clear = sky.clear[k + 1];
+    const x = VW * fx + Math.sin(S.t * .3 + k * 2) * 30, y = VH * fy + Math.cos(S.t * .25 + k) * 30;
+    const r = Math.max(VW, VH) * .75, g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, c); g.addColorStop(1, clear);   // в прозрачный того же цвета, без серой мути
+    ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+  });
+  if (!doodleTile) { doodleTile = makeDoodles(); doodlePattern = ctx.createPattern(doodleTile, 'repeat'); }
+  const off = ((-S.camY * .35) % 220 + 220) % 220;   // узор едет медленнее сообщений: глубина
+  ctx.save();
+  ctx.globalAlpha = sky.dark ? .09 : .22;
+  ctx.translate(0, off - 220); ctx.scale(1 / DPR, 1 / DPR);
+  ctx.fillStyle = doodlePattern; ctx.fillRect(0, 0, VW * DPR, (VH + 440) * DPR);
+  ctx.restore();
+  // смена времени суток — плашка по центру
+  if (sky.i !== S.skyI) {
+    if (S.skyI !== undefined && sky.i > S.skyI) S.banner = { text: SKY[sky.i].name, life: 2.2 };
+    S.skyI = sky.i;
+  }
+}
+function drawBanner() {
+  if (!S.banner || S.banner.life <= 0) return;
+  const b = S.banner, a = Math.min(1, b.life * 2, (2.2 - b.life) * 4);
+  ctx.globalAlpha = a;
+  ctx.font = '800 22px -apple-system, Segoe UI, Roboto, sans-serif';
+  const w = ctx.measureText(b.text).width + 40;
+  ctx.fillStyle = 'rgba(0,0,0,.45)'; rr((VW - w) / 2, VH * .3 - 22, w, 44, 22); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.text, VW / 2, VH * .3);
+  ctx.globalAlpha = 1;
+}
+function draw() {
+  drawBg();
+  ctx.save();
+  if (S.shake > 0) ctx.translate(rand(-5, 5) * S.shake * 3, rand(-5, 5) * S.shake * 3);
+  ctx.translate(0, -S.camY);
+  for (const r of S.respawn) {
+    const x = r.side === 'out' ? VW - 106 : AV + 6, y = r.y - 34;
+    ctx.fillStyle = 'rgba(255,255,255,.55)'; rr(x, y, 96, 30, 15); ctx.fill();
+    ctx.fillStyle = '#555'; ctx.font = '13px -apple-system, Segoe UI, Roboto, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText('печатает' + '.'.repeat(1 + (S.t * 3 | 0) % 3), x + 12, y + 15);
+  }
+  for (const b of S.bubbles) if (!b.dead) {
+    if (b.pop > 0) { const k = 1 - b.pop * .6; ctx.save(); ctx.translate(b.x + b.w / 2, b.y + b.h); ctx.scale(k, k); ctx.translate(-(b.x + b.w / 2), -(b.y + b.h)); drawBubble(b); ctx.restore(); }
+    else drawBubble(b);
+  }
+  for (const e of S.enemies) if (!e.dead) drawBubble(e);
+  for (const u of S.bullets) {
+    if (u.laser) { ctx.fillStyle = '#7cf4ff'; ctx.shadowColor = '#00d9ff'; ctx.shadowBlur = 8; rr(u.x, u.y, 4, 26, 2); ctx.fill(); ctx.shadowBlur = 0; }
+    else if (u.rocket) { ctx.fillStyle = C.text; rr(u.x, u.y, 8, 16, 4); ctx.fill(); ctx.fillStyle = C.bad; ctx.fillRect(u.x, u.y + 12, 8, 4); }
+    else { ctx.fillStyle = S.weapon === 'smg' ? '#c25ee8' : C.bad; rr(u.x, u.y, 4, 12, 2); ctx.fill(); }
+  }
+  for (const k of S.pickups) {
+    const bob = Math.sin(S.t * 6 + k.x) * 3;
+    ctx.globalAlpha = k.life < 1.5 && Math.floor(k.life * 8) % 2 ? .35 : 1;
+    ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.strokeStyle = C.outBubble; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(k.x + 17, k.y + 17 + bob, 18, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.font = '20px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(WEAPONS[k.type].icon, k.x + 17, k.y + 18 + bob);
+    ctx.globalAlpha = 1;
+  }
+  for (const q of S.parts) { ctx.globalAlpha = Math.min(1, q.life * 2); ctx.fillStyle = q.col; ctx.fillRect(q.x, q.y, q.s, q.s); }
+  ctx.globalAlpha = 1;
+  drawPlayer(S.p);
+  ctx.font = '800 16px -apple-system, Segoe UI, Roboto, sans-serif'; ctx.textAlign = 'center';
+  ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineJoin = 'round';
+  for (const f of S.floats) { ctx.globalAlpha = Math.min(1, f.life * 2); ctx.strokeText(f.text, f.x, f.y); ctx.fillStyle = f.col; ctx.fillText(f.text, f.x, f.y); }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+  drawBanner();
+}
+
+// ================= Цикл и экраны =================
+const weaponEl = document.getElementById('weapon');
+const scoreEl = document.getElementById('score'), livesEl = document.getElementById('lives');
+let last = performance.now();
+function loop(t) {
+  const dt = Math.min((t - last) / 1000, 1 / 30); last = t;
+  if (S && S.running) update(dt);
+  if (S) {
+    draw();
+    scoreEl.textContent = S.score;
+    weaponEl.textContent = S.weapon !== 'pistol' ? `${WEAPONS[S.weapon].icon} ${WEAPONS[S.weapon].name} ${Math.ceil(S.wTime)}с` : '';
+    livesEl.textContent = '❤️'.repeat(Math.max(0, S.lives)) + '🤍'.repeat(3 - Math.max(0, S.lives));
+  }
+  requestAnimationFrame(loop);
+}
+
+const BEST_KEY = 'vverh_best';
+let best = +localStorage.getItem(BEST_KEY) || 0;
+const cloud = () => tg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9');
+if (cloud()) tg.CloudStorage.getItem(BEST_KEY, (e, v) => { if (!e && +v > best) { best = +v; showBest(); } });
+function showBest() {
+  const t = best ? `Рекорд: ${best}` : '';
+  document.getElementById('bestStart').textContent = t; document.getElementById('bestOver').textContent = t;
+}
+showBest();
+
+function start() {
+  document.getElementById('start').classList.add('hidden');
+  document.getElementById('over').classList.add('hidden');
+  targetX = null; firing = false;
+  reset(); setWeapon('pistol');
+}
+function gameOver(why) {
+  if (!S.running) return;
+  S.running = false; firing = false;
+  haptic('heavy');
+  if (S.score > best) { best = S.score; localStorage.setItem(BEST_KEY, best); if (cloud()) tg.CloudStorage.setItem(BEST_KEY, String(best)); }
+  showBest();
+  document.getElementById('overWhy').textContent = why;
+  document.getElementById('final').textContent = S.score;
+  document.getElementById('overStats').textContent = `Высота ${S.maxH} · сбито бесячих: ${S.kills}`;
+  setTimeout(() => document.getElementById('over').classList.remove('hidden'), 600);
+}
+document.getElementById('play').onclick = start;
+document.getElementById('again').onclick = start;
+document.getElementById('share').onclick = () => {
+  const text = `Я пролез на ${S.maxH} сообщений вверх и набрал ${S.score} очков 💬🔫 Обгонишь?`;
+  const url = `https://t.me/share/url?url=${encodeURIComponent(location.href)}&text=${encodeURIComponent(text)}`;
+  if (inTg) tg.openTelegramLink(url); else window.open(url, '_blank');
+};
+
+// фон под стартовым экраном
+reset(); S.running = false;
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
