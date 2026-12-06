@@ -208,6 +208,8 @@
   <div class="screen hidden" id="levels">
     <h1 data-i="chats"></h1>
     <div id="lvlList"></div>
+    <input type="file" id="customFile" accept=".json,.html,.htm,application/json,text/html" hidden>
+    <p class="note" id="customHelp" data-i="customHelp"></p>
     <button class="btn ghost" id="lvlBack" data-i="menu"></button>
   </div>
 
@@ -338,6 +340,14 @@ Object.assign(TXT.ru, {
   items: { pack_s: ['Мешочек', '500 ⭐'], pack_m: ['Сундук', '1500 ⭐'], pack_l: ['Гора', '4000 ⭐'], donate_50: ['Спасибо', '50 Stars'], donate_150: ['Большое спасибо', '150 Stars'], donate_500: ['Огромное спасибо', '500 Stars'] },
   payFail: 'Не получилось открыть оплату, попробуй позже', paidT: 'Оплата прошла', refT: 'Друг пришёл по твоей ссылке', thanks: 'Спасибо за поддержку!',
   reviveAd: '📺 Продолжить за рекламу', adStars: n => `📺 +${n} ⭐ за рекламу`, adNote: n => `Осталось сегодня: ${n}`, adsT: 'Реклама' });
+Object.assign(TXT.ru, { customT: 'Свой чат', customSub: 'Пройди свою переписку из Telegram', customLoad: '📂 Загрузить свою переписку',
+  customHelp: 'Telegram Desktop → чат → ⋮ → Экспорт истории чата → формат JSON (или HTML). Потом выбери здесь result.json или messages.html. Файл читается только на телефоне и никуда не отправляется.',
+  customErr: 'Не получилось прочитать файл. Нужен result.json или messages.html из экспорта Telegram Desktop.', customFew: 'В переписке мало сообщений (нужно хотя бы 10).',
+  customNew: 'Загрузить другую', customMsgs: n => `${n} сообщений из твоего чата` });
+Object.assign(TXT.en, { customT: 'Your chat', customSub: 'Climb your own Telegram chat', customLoad: '📂 Load your own chat',
+  customHelp: 'Telegram Desktop → chat → ⋮ → Export chat history → JSON (or HTML) format. Then pick result.json or messages.html here. The file is read only on your phone and never sent anywhere.',
+  customErr: 'Could not read the file. Use result.json or messages.html from a Telegram Desktop export.', customFew: 'Too few messages in the chat (need at least 10).',
+  customNew: 'Load another', customMsgs: n => `${n} messages from your chat` });
 Object.assign(TXT.en, {
   shop: '🛒 Shop', progress: '🏆 Progress', skins: 'Hero skins', upgrades: 'Weapon upgrades', startW: 'Starting weapon',
   upNote: 'Upgraded weapons last longer but drop less often.', startNote: 'One-game purchase: you start the next game with this weapon.',
@@ -495,6 +505,91 @@ function saveLevels() {
 }
 let curLevel = 0;
 const lvT = (i = curLevel) => LEVELS[i][LANG];
+// ---------- «Свой чат»: экспорт Telegram Desktop читается только на телефоне (GAME_DESIGN, этап 2 «позже») ----------
+const BASE_N = LEVELS.length, CUSTOM_KEY = 'vverh_custom';
+let CUSTOM = null;
+const isCustom = (i = curLevel) => !!(LEVELS[i] && LEVELS[i].custom);
+const clip = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+function flatText(t) { return Array.isArray(t) ? t.map(x => typeof x === 'string' ? x : (x && x.text) || '').join('') : String(t || ''); }
+function parseJsonExport(d) {
+  if (d.chats && d.chats.list) d = d.chats.list.find(c => c.messages && c.messages.length) || d;   // полный экспорт — берём первый чат
+  if (!Array.isArray(d.messages)) return null;
+  const personal = /personal|bot/.test(d.type || ''), other = 'user' + d.id;
+  const msgs = [];
+  for (const m of d.messages) {
+    if (m.type !== 'message') continue;
+    const who = clip(m.from || '?', 22), text = flatText(m.text);
+    let k = { kind: 'text', who, text };
+    if (m.media_type === 'voice_message' || m.media_type === 'audio_file') k.kind = 'voice';
+    else if (m.media_type === 'video_message') k.kind = 'round';
+    else if (m.media_type === 'sticker') { k.kind = 'sticker'; k.emoji = m.sticker_emoji || '🙂'; }
+    else if (m.photo || m.media_type === 'animation' || m.media_type === 'video_file') k.kind = 'photo';
+    else if (m.poll) { k.kind = 'poll'; k.q = m.poll.question; k.a = (m.poll.answers || []).slice(0, 2).map(a => a.text); }
+    else if (m.location_information) k.kind = 'geo';
+    else if (m.file) { k.kind = 'file'; k.text = String(m.file_name || m.file).split('/').pop(); }
+    else if (!text.trim()) continue;
+    if (personal) k.side = m.from_id === other ? 'in' : 'out';
+    msgs.push(k);
+  }
+  return { title: clip(d.name || 'Chat', 26), msgs };
+}
+function parseHtmlExport(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const title = clip((doc.querySelector('.page_header .text') || {}).textContent || 'Chat', 26), msgs = [];
+  let last = '?';
+  doc.querySelectorAll('.message.default').forEach(el => {
+    const fn = el.querySelector('.from_name'); if (fn) last = clip(fn.textContent, 22);
+    const tx = el.querySelector('.text'), text = tx ? tx.textContent : '';
+    const k = { kind: 'text', who: last, text };
+    if (el.querySelector('.media_voice_message, .media_audio_file')) k.kind = 'voice';
+    else if (el.querySelector('.media_video_message, .video_message')) k.kind = 'round';
+    else if (el.querySelector('.sticker')) { k.kind = 'sticker'; k.emoji = '🙂'; }
+    else if (el.querySelector('.photo_wrap, .video_file_wrap, .animated_wrap')) k.kind = 'photo';
+    else if (el.querySelector('.media_poll')) { k.kind = 'poll'; k.q = clip((el.querySelector('.media_poll .question') || {}).textContent, 40); k.a = [...el.querySelectorAll('.media_poll .answer')].slice(0, 2).map(a => a.textContent); }
+    else if (el.querySelector('.media_location, .media_venue')) k.kind = 'geo';
+    else if (el.querySelector('.media_file')) { k.kind = 'file'; k.text = (el.querySelector('.media_file .title') || {}).textContent || 'file'; }
+    else if (!text.trim()) return;
+    msgs.push(k);
+  });
+  return { title, msgs };
+}
+function buildCustom(raw) {
+  let msgs = raw.msgs.slice(-300);                        // свежие 300 сообщений
+  if (!msgs.some(m => m.side)) {                          // группа или HTML: сторона меняется, когда меняется автор
+    let side = 'in', prev = null;
+    for (const m of msgs) { if (prev !== null && m.who !== prev) side = side === 'in' ? 'out' : 'in'; m.side = side; prev = m.who; }
+  }
+  for (const m of msgs) { m.text = clip(m.text, 60); if (m.q) m.q = clip(m.q, 30); if (m.a) m.a = m.a.map(a => clip(a, 14)); }
+  const cnt = {}; msgs.forEach(m => cnt[m.who] = (cnt[m.who] || 0) + 1);
+  const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]);
+  const bossWho = (msgs.find(m => m.side === 'in') || msgs[0]).who === top[0] ? top[0] : (top.find(w => msgs.some(m => m.who === w && m.side === 'in')) || top[0]);
+  const lines = msgs.filter(m => m.who === bossWho && m.kind === 'text' && m.text.length > 3);
+  const bossText = clip((lines.sort((a, b) => b.text.length - a.text.length)[0] || { text: '…' }).text, 34);
+  return { title: raw.title, msgs, names: top.slice(0, 3), boss: { who: bossWho, text: bossText } };
+}
+function installCustom(c) {
+  CUSTOM = c;
+  const len = Math.max(40, Math.min(200, c.msgs.length)), t = { title: c.title, sub: L('customMsgs')(c.msgs.length), names: c.names, boss: c.boss };
+  LEVELS[BASE_N] = { id: 'custom', custom: true, ava: '📂', col: '#6ec9cb', len, ru: t, en: t, bossHp: 20 + Math.round(len / 5) };
+}
+try { const c = JSON.parse(localStorage.getItem(CUSTOM_KEY) || 'null'); if (c && c.msgs) installCustom(c); } catch (e) {}
+const alertMsg = m => { try { tg.showAlert(m); } catch (e) { alert(m); } };
+function loadCustomFile(f) {
+  if (!f) return;
+  if (f.size > 60e6) { alertMsg(L('customErr')); return; }
+  const r = new FileReader();
+  r.onload = () => {
+    let raw = null;
+    try { const txt = String(r.result); raw = /^\s*[\[{]/.test(txt) ? parseJsonExport(JSON.parse(txt)) : parseHtmlExport(txt); } catch (e) { raw = null; }
+    if (!raw) { alertMsg(L('customErr')); return; }
+    if (raw.msgs.length < 10) { alertMsg(L('customFew')); return; }
+    const c = buildCustom(raw); installCustom(c);
+    try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(c)); } catch (e) {}
+    curLevel = BASE_N; renderLevels(); start();
+  };
+  r.onerror = () => alertMsg(L('customErr'));
+  r.readAsText(f);
+}
 let PHRASES, ENEMIES, NAMES, DATES, POLLS, GEOS, FILES;
 function useContent() {
   ({ PHRASES, ENEMIES, NAMES, DATES, POLLS, GEOS, FILES } = CONTENT[LANG]);
@@ -510,7 +605,20 @@ function makeBubble(y, opts = {}) {
   const r = Math.random();
   const side = opts.side || (Math.random() < 0.5 ? 'in' : 'out');
   let b;
-  if (opts.kind === 'system') {
+  const m = opts.msg;
+  if (m && m.kind !== 'text') {                         // сообщение из «Своего чата»
+    if (m.kind === 'photo') b = { kind: 'photo', w: rand(130, 170), h: rand(90, 115), hp: 4, emoji: pick(PHOTOS), hue: rand(0, 360) };
+    else if (m.kind === 'voice') b = { kind: 'voice', w: 170, h: 46, hp: 2, dur: `0:${String(Math.floor(rand(5, 59))).padStart(2, '0')}`, bars: Array.from({ length: 22 }, () => rand(.2, 1)) };
+    else if (m.kind === 'sticker') b = { kind: 'sticker', w: 72, h: 72, hp: 1, emoji: m.emoji || pick(STICKERS) };
+    else if (m.kind === 'round') b = { kind: 'round', w: 92, h: 92, hp: 3, emoji: pick(ROUNDS), hue: rand(0, 360), dur: `0:${String(Math.floor(rand(4, 59))).padStart(2, '0')}` };
+    else if (m.kind === 'poll') { const v = Math.round(rand(15, 85)), a = m.a || []; b = { kind: 'poll', w: 210, h: 96, hp: 3, q: m.q || '?', opts: [[a[0] || '1', v], [a[1] || '2', 100 - v]] }; }
+    else if (m.kind === 'geo') b = { kind: 'geo', w: 180, h: 104, hp: 3, text: pick(GEOS), seed: rand(0, 1000) };
+    else b = { kind: 'file', w: 210, h: 54, hp: 2, text: clip(m.text, 24), size: `${Math.round(rand(1, 900))} KB` };
+  } else if (m) {
+    const text = m.text || '…';
+    ctx.font = '15px -apple-system, Segoe UI, Roboto, sans-serif';
+    b = { kind: 'text', w: Math.max(96, Math.min(ctx.measureText(text).width + (side === 'out' ? 82 : 64), VW * 0.7)), h: 40, hp: 2, text };
+  } else if (opts.kind === 'system') {
     const text = opts.text || L('start');
     ctx.font = '600 13px -apple-system, Segoe UI, Roboto, sans-serif';
     b = { kind: 'system', w: ctx.measureText(text).width + 36, h: 28, hp: 999, text };
@@ -729,11 +837,19 @@ function fillUp() {
         S.bubbles.push(b); S.topY = b.y; S.group = null;
         continue;
       }
-      const side = S.group ? (Math.random() < .8 ? (S.group.side === 'in' ? 'out' : 'in') : S.group.side) : 'in';
-      S.group = { side, left: 1 + Math.floor(rand(0, 3.2 - hard)), who: pick(NAMES), first: true };
+      if (isCustom(S.level)) {                          // «Свой чат»: пачка = подряд идущие сообщения одного автора
+        const ms = CUSTOM.msgs, m0 = ms[(S.ci || 0) % ms.length];
+        let left = 1; while (left < 4 && ms[((S.ci || 0) + left) % ms.length].who === m0.who) left++;
+        const col = (NAMES.find(n => n[0] === m0.who) || [0, '#65aadd'])[1];
+        S.group = { side: m0.side, left, who: [m0.who, col], first: true };
+      } else {
+        const side = S.group ? (Math.random() < .8 ? (S.group.side === 'in' ? 'out' : 'in') : S.group.side) : 'in';
+        S.group = { side, left: 1 + Math.floor(rand(0, 3.2 - hard)), who: pick(NAMES), first: true };
+      }
     }
     const g = S.group;
-    b = makeBubble(0, { side: g.side });
+    if (isCustom(S.level)) { const mm = CUSTOM.msgs[(S.ci || 0) % CUSTOM.msgs.length]; S.ci = (S.ci || 0) + 1; b = makeBubble(0, { side: g.side, msg: mm }); }
+    else b = makeBubble(0, { side: g.side });
     b.idx = ++S.spawned;
     // внутри пачки сообщения идут плотно, между пачками зазор больше
     const gap = g.first ? rand(34, 60) + hard * 40 : rand(6, 14) + hard * 30;
@@ -1649,7 +1765,7 @@ showBest();
 function renderLevels() {
   const box = document.getElementById('lvlList'); box.innerHTML = '';
   LEVELS.forEach((lv, i) => {
-    const t = lv[LANG], open = i < LVL.open, done = LVL.done[lv.id];
+    const t = lv[LANG], open = i < LVL.open || lv.custom, done = LVL.done[lv.id];
     const b = document.createElement('button'); b.className = 'lvl' + (open ? '' : ' locked');
     b.innerHTML = `<span class="ava" style="background:${lv.col}">${lv.ava}</span><span class="mid"><b></b><small></small></span><span class="st"></span>`;
     b.querySelector('b').textContent = t.title;
@@ -1658,7 +1774,14 @@ function renderLevels() {
     if (open) b.onclick = () => { curLevel = i; start(); };
     box.appendChild(b);
   });
+  const nb = document.createElement('button'); nb.className = 'lvl';      // загрузить свою переписку
+  nb.innerHTML = `<span class="ava" style="background:var(--bg)">📂</span><span class="mid"><b></b><small></small></span>`;
+  nb.querySelector('b').textContent = CUSTOM ? L('customNew') : L('customLoad');
+  nb.querySelector('small').textContent = L('customSub');
+  nb.onclick = () => { const fi = document.getElementById('customFile'); fi.value = ''; fi.click(); };
+  box.appendChild(nb);
 }
+document.getElementById('customFile').onchange = e => loadCustomFile(e.target.files[0]);
 function showLevels() {
   ['start', 'over', 'win'].forEach(id => document.getElementById(id).classList.add('hidden'));
   renderLevels(); document.getElementById('levels').classList.remove('hidden');
@@ -1669,19 +1792,19 @@ function levelWon() {
   const lv = LEVELS[curLevel], bonus = lv.len * 10;
   S.passed = S.total;
   S.score += bonus;
-  const chatStars = 10 + 5 * curLevel; grant(chatStars); ev('chat');
+  const chatStars = isCustom() ? 15 : 10 + 5 * curLevel; grant(chatStars); ev('chat');
   LVL.done[lv.id] = Math.max(LVL.done[lv.id] || 0, S.score);
-  LVL.open = Math.max(LVL.open, Math.min(LEVELS.length, curLevel + 2));
+  if (!isCustom()) LVL.open = Math.max(LVL.open, Math.min(BASE_N, curLevel + 2));
   saveLevels();
-  if (!PRO.st.allChats && LEVELS.every(l => LVL.done[l.id])) ev('allChats');
+  if (!PRO.st.allChats && LEVELS.slice(0, BASE_N).every(l => LVL.done[l.id])) ev('allChats');
   climbTick(S.maxH); savePro(true);
   if (S.score > best) { best = S.score; localStorage.setItem(BEST_KEY, best); if (cloud()) tg.CloudStorage.setItem(BEST_KEY, String(best)); }
   showBest(); haptic('heavy'); sfx('win');
   document.getElementById('winChat').textContent = `${lv.ava} ${lv[LANG].title}`;
   document.getElementById('winScore').textContent = S.score;
-  document.getElementById('winStats').textContent = L('winStats')(S.kills, bonus) + (curLevel + 1 >= LEVELS.length ? '. ' + L('lastChat') : '');
+  document.getElementById('winStats').textContent = L('winStats')(S.kills, bonus) + (curLevel + 1 === BASE_N ? '. ' + L('lastChat') : '');
   document.getElementById('winStars').textContent = L('winStarsT')(S.starsRun, PRO.stars);
-  document.getElementById('next').classList.toggle('hidden', curLevel + 1 >= LEVELS.length);
+  document.getElementById('next').classList.toggle('hidden', curLevel + 1 >= BASE_N);
   document.getElementById('win').classList.remove('hidden');
 }
 function start() {
@@ -1713,7 +1836,7 @@ function gameOver(why) {
 }
 document.getElementById('play').onclick = showLevels;
 document.getElementById('lvlBack').onclick = () => { document.getElementById('levels').classList.add('hidden'); document.getElementById('start').classList.remove('hidden'); };
-document.getElementById('next').onclick = () => { curLevel = Math.min(curLevel + 1, LEVELS.length - 1); start(); };
+document.getElementById('next').onclick = () => { curLevel = Math.min(curLevel + 1, BASE_N - 1); start(); };
 document.getElementById('winMenu').onclick = showLevels;
 if (tg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9'))
   tg.CloudStorage.getItem(PROG_KEY, (e, v) => { if (!e && v) { try { const c = JSON.parse(v); if (c.open > LVL.open) { LVL = c; localStorage.setItem(PROG_KEY, v); } } catch (x) {} } });
