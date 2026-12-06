@@ -112,6 +112,10 @@
   .skinPrev { width: 44px; height: 68px; background-repeat: no-repeat; background-size: 176px 68px; image-rendering: pixelated; }
   .item { display: flex; align-items: center; gap: 10px; background: var(--bg2); border-radius: 12px; padding: 8px 10px; min-height: 58px; }
   .item.done { opacity: .6; }
+  .tabs .btn { flex: 1; min-width: 0; padding: 12px 8px; white-space: nowrap; }
+  .tabs .btn.on { background: var(--accent, #3390ec); color: #fff; }
+  .rank { width: 34px; text-align: center; font-weight: 700; flex: none; }
+  .item.me { outline: 2px solid var(--accent, #3390ec); }
   .item .wi { width: 42px; height: 42px; image-rendering: pixelated; flex: none; object-fit: contain; }
   .item .mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .item b { font-size: 14px; } .item small { color: var(--hint); font-size: 12px; }
@@ -182,6 +186,7 @@
     <button class="btn" id="play" data-i="play"></button>
     <div class="row"><button class="btn ghost" id="toShop" data-i="shop"></button><button class="btn ghost" id="toProgress" data-i="progress"></button>
     <button class="btn ghost" id="setFromStart" aria-label="settings">⚙</button></div>
+    <button class="btn ghost" id="toTop">🏅 <span data-i="topT"></span></button>
     <button class="btn ghost subBtn hidden" id="subscribe"><img src="assets/subscribe.png" alt=""> <span data-i="subscribe"></span></button>
   </div>
 
@@ -244,6 +249,13 @@
     <h1 data-i="progress"></h1>
     <div class="body" id="progBody"></div>
     <button class="btn ghost" id="progressBack" data-i="menu"></button>
+  </div>
+
+  <div class="screen hidden scroll" id="top">
+    <h1 data-i="topT"></h1>
+    <div class="row tabs"><button class="btn ghost on" id="topTabAll" data-i="topAll"></button><button class="btn ghost" id="topTabFr" data-i="topFriends"></button></div>
+    <div class="body" id="topBody"></div>
+    <button class="btn ghost" id="topBack" data-i="menu"></button>
   </div>
 
   <div class="screen hidden" id="gift">
@@ -340,6 +352,10 @@ Object.assign(TXT.ru, {
   items: { pack_s: ['Мешочек', '500 ⭐'], pack_m: ['Сундук', '1500 ⭐'], pack_l: ['Гора', '4000 ⭐'], donate_50: ['Спасибо', '50 Stars'], donate_150: ['Большое спасибо', '150 Stars'], donate_500: ['Огромное спасибо', '500 Stars'] },
   payFail: 'Не получилось открыть оплату, попробуй позже', paidT: 'Оплата прошла', refT: 'Друг пришёл по твоей ссылке', thanks: 'Спасибо за поддержку!',
   reviveAd: '📺 Продолжить за рекламу', adStars: n => `📺 +${n} ⭐ за рекламу`, adNote: n => `Осталось сегодня: ${n}`, adsT: 'Реклама' });
+Object.assign(TXT.ru, { topT: 'Рейтинг', topAll: 'Все игроки', topFriends: 'Друзья', topLoad: 'Загрузка…', topErr: 'Не получилось загрузить рейтинг', topYou: 'ты',
+  topEmpty: 'Пока пусто. Сыграй и попади в топ!', topFriendsNote: 'Здесь рекорды тех, кого ты позвал по своей ссылке, и того, кто позвал тебя.', topOff: 'Рейтинг работает, когда игра открыта в Telegram.' });
+Object.assign(TXT.en, { topT: 'Leaderboard', topAll: 'All players', topFriends: 'Friends', topLoad: 'Loading…', topErr: 'Could not load the leaderboard', topYou: 'you',
+  topEmpty: 'Empty so far. Play and get on top!', topFriendsNote: 'Records of friends you invited with your link, and of whoever invited you.', topOff: 'The leaderboard works when the game is opened in Telegram.' });
 Object.assign(TXT.ru, { customT: 'Свой чат', customSub: 'Пройди свою переписку из Telegram', customLoad: '📂 Загрузить свою переписку',
   customHelp: 'Telegram Desktop → чат → ⋮ → Экспорт истории чата → формат JSON (или HTML). Потом выбери здесь result.json или messages.html. Файл читается только на телефоне и никуда не отправляется.',
   customErr: 'Не получилось прочитать файл. Нужен result.json или messages.html из экспорта Telegram Desktop.', customFew: 'В переписке мало сообщений (нужно хотя бы 10).',
@@ -1799,7 +1815,7 @@ function levelWon() {
   if (!PRO.st.allChats && LEVELS.slice(0, BASE_N).every(l => LVL.done[l.id])) ev('allChats');
   climbTick(S.maxH); savePro(true);
   if (S.score > best) { best = S.score; localStorage.setItem(BEST_KEY, best); if (cloud()) tg.CloudStorage.setItem(BEST_KEY, String(best)); }
-  showBest(); haptic('heavy'); sfx('win');
+  showBest(); submitScore(); haptic('heavy'); sfx('win');
   document.getElementById('winChat').textContent = `${lv.ava} ${lv[LANG].title}`;
   document.getElementById('winScore').textContent = S.score;
   document.getElementById('winStats').textContent = L('winStats')(S.kills, bonus) + (curLevel + 1 === BASE_N ? '. ' + L('lastChat') : '');
@@ -1822,7 +1838,7 @@ function gameOver(why) {
   S.running = false; firing = false;
   haptic('heavy'); sfx('over');
   if (S.score > best) { best = S.score; localStorage.setItem(BEST_KEY, best); if (cloud()) tg.CloudStorage.setItem(BEST_KEY, String(best)); }
-  showBest();
+  showBest(); submitScore();
   document.getElementById('overWhy').textContent = why;
   document.getElementById('final').textContent = S.score;
   document.getElementById('overStats').textContent = L('stats')(S.maxH, S.kills);
@@ -1914,7 +1930,7 @@ document.getElementById('revive').onclick = () => {
   last = performance.now(); haptic('heavy'); sfx('revive'); showStars();
 };
 const starPrice = n => `<img class="si" src="assets/star.png" alt="">${n}`;
-function openScreen(id) { ['start', 'shop', 'progress'].forEach(x => document.getElementById(x).classList.toggle('hidden', x !== id)); }
+function openScreen(id) { ['start', 'shop', 'progress', 'top'].forEach(x => document.getElementById(x).classList.toggle('hidden', x !== id)); }
 function renderShop() {
   document.getElementById('shopBal').textContent = PRO.stars;
   const poor = n => PRO.stars < n ? ' poor' : '';
@@ -2046,6 +2062,43 @@ function showAd(onReward) {
   adCtl.show().then(() => onReward()).catch(() => {}).finally(() => { SET.music = wasMusic; applyVolumes(); });
 }
 byId('reviveAd').onclick = () => { if (!S || S.running || S.adRevive) return; showAd(() => { S.adRevive = 1; S.revives = (S.revives || 0); const c = reviveCost(); PRO.stars += c; byId('revive').click(); }); };
+
+// ---------- рейтинг: общий топ-50 и друзья по реферальным ссылкам (рекорды хранит сервер) ----------
+function submitScore() {
+  if (!API_URL || !inTg || !(best > (PRO.topSent || 0))) return;
+  const sc = best;
+  api('/api/score', { score: sc }).then(r => { if (r && r.best) { PRO.topSent = Math.max(PRO.topSent || 0, r.best); savePro(); } }).catch(() => {});
+}
+let topTab = 'all', topData = null;
+function renderTop() {
+  const box = byId('topBody');
+  byId('topTabAll').classList.toggle('on', topTab === 'all'); byId('topTabFr').classList.toggle('on', topTab === 'fr');
+  if (!API_URL || !inTg) { box.innerHTML = `<p class="note">${L('topOff')}</p>`; return; }
+  if (!topData) { box.innerHTML = `<p class="note">${L('topLoad')}</p>`; return; }
+  if (topData.err) { box.innerHTML = `<p class="note">${L('topErr')}</p>`; return; }
+  const rows = topTab === 'all' ? topData.top : topData.friends, medal = ['🥇', '🥈', '🥉'];
+  let h = topTab === 'fr' ? `<p class="note">${L('topFriendsNote')}</p>` : '';
+  if (!rows.length) h += `<p class="note">${L('topEmpty')}</p>`;
+  rows.forEach((r, i) => {
+    const me = r.u === topData.me;
+    h += `<div class="item${me ? ' me' : ''}"><span class="rank">${medal[i] || i + 1}</span><span class="mid"><b></b>${me ? `<small>${L('topYou')}</small>` : ''}</span><b>${r.s}</b></div>`;
+  });
+  if (topTab === 'fr') h += `<button class="btn ghost" id="topInvite">${L('invite')}</button>`;
+  box.innerHTML = h;
+  box.querySelectorAll('.item .mid b').forEach((el, i) => el.textContent = rows[i].n);   // имена — только как текст
+  const ib = byId('topInvite'); if (ib) ib.onclick = () => openTg(shareUrl(L('inviteText')));
+}
+function openTop() {
+  topData = null; renderTop(); openScreen('top');
+  if (!API_URL || !inTg) return;
+  submitScore();
+  api('/api/top', {}).then(r => { topData = r && r.top ? r : { err: 1 }; renderTop(); }).catch(() => { topData = { err: 1 }; renderTop(); });
+}
+byId('toTop').onclick = openTop;
+byId('topTabAll').onclick = () => { topTab = 'all'; renderTop(); };
+byId('topTabFr').onclick = () => { topTab = 'fr'; renderTop(); };
+byId('topBack').onclick = () => openScreen('start');
+setTimeout(submitScore, 1500);
 
 // ---------- пауза и настройки ----------
 const $ = id => document.getElementById(id);

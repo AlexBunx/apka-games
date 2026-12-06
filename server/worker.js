@@ -3,6 +3,8 @@
 //   POST /api/invoice  — счёт в Telegram Stars (XTR) на пакет звёздочек или донат; игрок проверяется по initData
 //   POST /api/sync     — отдаёт игроку оплаченные покупки и награды за приглашённых друзей
 //   POST /api/ack      — игрок подтверждает, что получил их (после этого они удаляются из очереди)
+//   POST /api/score    — рекорд игрока (сохраняется, только если он лучше прежнего)
+//   POST /api/top      — рейтинг: общий топ-50 и друзья (кого игрок позвал и кто позвал его)
 //   POST /webhook      — обновления от Telegram: pre_checkout_query, successful_payment, /start, /paysupport
 //   GET  /setup?key=…  — один раз ставит вебхук бота на этот сервер
 // Секреты (Settings → Variables): BOT_TOKEN, WEBHOOK_SECRET. Хранилище KV с привязкой DB.
@@ -11,7 +13,8 @@
 const GAME_ORIGIN = 'https://alexbunx.github.io';
 const APP_LINK = 'https://t.me/ab_kisa_bot/chatclimber';
 const CHANNEL = 'https://t.me/apka_lab';
-const REF_REWARD = 100;                     // звёздочек пригласившему за каждого нового игрока
+const REF_REWARD = 100;
+const TOP_N = 50, MAX_SCORE = 1e6, MAX_FRIENDS = 200;                     // звёздочек пригласившему за каждого нового игрока
 const ITEMS = {                             // xtr — цена в Telegram Stars, stars — звёздочки в игре
   pack_s:     { xtr: 25,  stars: 500,  ru: ['Мешочек звёздочек', '500 ⭐ в игре «Вверх по чату»'], en: ['Pouch of stars', '500 ⭐ in Chat Climber'] },
   pack_m:     { xtr: 60,  stars: 1500, ru: ['Сундук звёздочек', '1500 ⭐ в игре «Вверх по чату»'], en: ['Chest of stars', '1500 ⭐ in Chat Climber'] },
@@ -43,6 +46,12 @@ const tgApi = (env, method, body) => fetch(`https://api.telegram.org/bot${env.BO
 const cors = { 'access-control-allow-origin': GAME_ORIGIN, 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type' };
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', ...cors } });
 async function pending(env, uid) { return JSON.parse((await env.DB.get(`pend:${uid}`)) || '[]'); }
+async function getJ(env, k, def) { try { return JSON.parse((await env.DB.get(k)) || 'null') ?? def; } catch (e) { return def; } }
+async function addFriend(env, a, b) {
+  const list = await getJ(env, `fr:${a}`, []);
+  if (!list.includes(b) && list.length < MAX_FRIENDS) { list.push(b); await env.DB.put(`fr:${a}`, JSON.stringify(list)); }
+}
+const shortName = u => String(u.first_name || u.username || 'Player').replace(/\s+/g, ' ').trim().slice(0, 20);
 async function pushPending(env, uid, grant) { const list = await pending(env, uid); list.push(grant); await env.DB.put(`pend:${uid}`, JSON.stringify(list)); }
 
 export default {
@@ -110,9 +119,33 @@ export default {
         if (!(await env.DB.get(`seen:${uid}`))) {
           await env.DB.put(`seen:${uid}`, String(Date.now()));
           const m = /^r(\d+)$/.exec(who.startParam);
-          if (m && +m[1] !== uid) await pushPending(env, +m[1], { id: `ref:${uid}`, item: 'ref', stars: REF_REWARD });
+          if (m && +m[1] !== uid) {
+            await pushPending(env, +m[1], { id: `ref:${uid}`, item: 'ref', stars: REF_REWARD });
+            await addFriend(env, +m[1], uid); await addFriend(env, uid, +m[1]);      // друзья для рейтинга
+          }
         }
         return json({ grants: await pending(env, uid) });
+      }
+
+      if (url.pathname === '/api/score') {
+        const sc = Math.floor(+body.score || 0);
+        if (!(sc > 0 && sc <= MAX_SCORE)) return json({ error: 'score' }, 400);
+        const old = await getJ(env, `best:${uid}`, null), n = shortName(who.user);
+        if (old && old.s >= sc) return json({ best: old.s });
+        await env.DB.put(`best:${uid}`, JSON.stringify({ s: sc, n }));
+        const top = (await getJ(env, 'top', [])).filter(r => r.u !== uid);
+        if (top.length < TOP_N || sc > top[top.length - 1].s) {
+          top.push({ u: uid, n, s: sc }); top.sort((a, b) => b.s - a.s);
+          await env.DB.put('top', JSON.stringify(top.slice(0, TOP_N)));
+        }
+        return json({ best: sc });
+      }
+
+      if (url.pathname === '/api/top') {
+        const ids = [uid, ...(await getJ(env, `fr:${uid}`, []))].slice(0, 60);
+        const rows = await Promise.all(ids.map(async id => { const b = await getJ(env, `best:${id}`, null); return b ? { u: id, n: b.n, s: b.s } : null; }));
+        const friends = rows.filter(Boolean).sort((a, b) => b.s - a.s);
+        return json({ top: await getJ(env, 'top', []), friends, me: uid });
       }
 
       if (url.pathname === '/api/ack') {
