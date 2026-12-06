@@ -11,7 +11,7 @@
 1. **Новый токен бота.** В @BotFather: `/revoke` → выбрать @ab_kisa_bot → получить новый токен.
    Старый засветился в переписке, поэтому лучше его отозвать.
 2. **Аккаунт Cloudflare.** Зарегистрироваться на dash.cloudflare.com (бесплатно, карта не нужна).
-3. **Хранилище.** Storage & Databases → KV → Create → имя `vverh-db`.
+3. **Хранилище.** Storage & databases → Workers KV → Create → имя `vverh-db`.
 4. **Сервер.** Compute (Workers) → Create → Start with Hello World → имя, например, `vverh-api` → Deploy.
    Потом Edit code → удалить всё → вставить содержимое `server/worker.js` → Deploy.
 5. **Привязки** (Settings воркера):
