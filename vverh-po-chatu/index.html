@@ -148,6 +148,8 @@
   #card { z-index: 7; gap: 10px; }
   #cardImg { max-width: 100%; max-height: 58vh; border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.5); -webkit-touch-callout: default; user-select: auto; -webkit-user-select: auto; pointer-events: auto; }
   #card .note { text-align: center; }
+  .buy.xtr { background: #f5a623; color: #1b1300; }
+  #supporter { position: absolute; top: 14px; left: 14px; font-size: 22px; }
   .subBtn img { width: 22px; height: 22px; image-rendering: pixelated; vertical-align: -5px; }
 </style>
 </head>
@@ -163,6 +165,7 @@
   <button id="fire" aria-label="Fire"><img id="fireIcon" src="assets/weapon-pistol.png" alt=""></button>
 
   <div class="screen" id="start">
+    <div id="supporter" class="hidden" title="supporter">💙</div>
     <div class="chip" id="starsChip"><img src="assets/star.png" alt=""><span>0</span></div>
     <div class="heroDemo"></div>
     <h1 data-i="title"></h1>
@@ -189,6 +192,7 @@
     <p id="overStars"></p>
     <p id="bestOver"></p>
     <button class="btn" id="revive"></button>
+    <button class="btn ghost hidden" id="reviveAd" data-i="reviveAd"></button>
     <button class="btn" id="again" data-i="again"></button>
     <button class="btn ghost" id="share" data-i="share"></button>
   </div>
@@ -327,9 +331,13 @@ Object.assign(TXT.ru, {
   giftOk: 'Забрать', startWith: 'Стартовое оружие', bought: 'Куплено!',
   sendLink: '✈️ Отправить ссылку в Telegram', back: 'Назад', shareImg: '📤 Поделиться картинкой', saveImg: '💾 Сохранить картинку',
   cardHint: 'Удерживай картинку, чтобы сохранить её или переслать.', cardPts: 'очков', cardH: (h, k, st) => `Высота ${h} · сбито ${k} · ⭐ ${st}`,
-  cardWin: c => `Прошёл чат «${c}»`, cardChat: c => `Чат «${c}»`, cardAsk: 'Обгонишь?', invite: '🤝 Позвать друга', inviteNote: 'Друг по твоей ссылке получит 50 ⭐ на старте.',
+  cardWin: c => `Прошёл чат «${c}»`, cardChat: c => `Чат «${c}»`, cardAsk: 'Обгонишь?', invite: '🤝 Позвать друга', inviteNote: 'Друг по твоей ссылке получит 50 ⭐ на старте, а ты — 100 ⭐, когда он зайдёт в игру.',
   inviteText: 'Залезай в «Вверх по чату»: прыгай по переписке и расстреливай спам 💬🔫 По моей ссылке +50 ⭐ на старте', refGift: 'Подарок от друга', refTitle: '+50 ⭐ на старт',
-  subscribe: 'Подписаться на канал' });
+  subscribe: 'Подписаться на канал', buyStars: 'Звёздочки за Telegram Stars', buyNote: 'Оплата звёздами Telegram прямо в игре. Покупка приходит сразу после оплаты.',
+  donate: 'Поддержать игру', donateNote: 'Донат автору игры и канала «Апка». В игре ничего не меняет, кроме 💙 на главном экране.',
+  items: { pack_s: ['Мешочек', '500 ⭐'], pack_m: ['Сундук', '1500 ⭐'], pack_l: ['Гора', '4000 ⭐'], donate_50: ['Спасибо', '50 Stars'], donate_150: ['Большое спасибо', '150 Stars'], donate_500: ['Огромное спасибо', '500 Stars'] },
+  payFail: 'Не получилось открыть оплату, попробуй позже', paidT: 'Оплата прошла', refT: 'Друг пришёл по твоей ссылке', thanks: 'Спасибо за поддержку!',
+  reviveAd: '📺 Продолжить за рекламу', adStars: n => `📺 +${n} ⭐ за рекламу`, adNote: n => `Осталось сегодня: ${n}`, adsT: 'Реклама' });
 Object.assign(TXT.en, {
   shop: '🛒 Shop', progress: '🏆 Progress', skins: 'Hero skins', upgrades: 'Weapon upgrades', startW: 'Starting weapon',
   upNote: 'Upgraded weapons last longer but drop less often.', startNote: 'One-game purchase: you start the next game with this weapon.',
@@ -349,9 +357,13 @@ Object.assign(TXT.en, {
   giftOk: 'Collect', startWith: 'Starting weapon', bought: 'Bought!',
   sendLink: '✈️ Send the link in Telegram', back: 'Back', shareImg: '📤 Share the picture', saveImg: '💾 Save the picture',
   cardHint: 'Press and hold the picture to save or forward it.', cardPts: 'points', cardH: (h, k, st) => `Height ${h} · shot ${k} · ⭐ ${st}`,
-  cardWin: c => `Cleared “${c}”`, cardChat: c => `Chat “${c}”`, cardAsk: 'Can you beat me?', invite: '🤝 Invite a friend', inviteNote: 'A friend who joins by your link gets 50 ⭐ to start.',
+  cardWin: c => `Cleared “${c}”`, cardChat: c => `Chat “${c}”`, cardAsk: 'Can you beat me?', invite: '🤝 Invite a friend', inviteNote: 'A friend who joins by your link gets 50 ⭐ to start, and you get 100 ⭐ when they open the game.',
   inviteText: 'Try Chat Climber: jump up the chat and shoot the spam 💬🔫 My link gives you +50 ⭐ to start', refGift: 'Gift from a friend', refTitle: '+50 ⭐ to start',
-  subscribe: 'Follow the channel' });
+  subscribe: 'Follow the channel', buyStars: 'Stars for Telegram Stars', buyNote: 'Pay with Telegram Stars right in the game. The purchase arrives right after payment.',
+  donate: 'Support the game', donateNote: 'A tip for the author of the game and the Apka channel. Changes nothing in the game except a 💙 on the main screen.',
+  items: { pack_s: ['Pouch', '500 ⭐'], pack_m: ['Chest', '1500 ⭐'], pack_l: ['Mountain', '4000 ⭐'], donate_50: ['Thanks', '50 Stars'], donate_150: ['Big thanks', '150 Stars'], donate_500: ['Huge thanks', '500 Stars'] },
+  payFail: 'Could not open the payment, try later', paidT: 'Payment received', refT: 'A friend joined by your link', thanks: 'Thanks for the support!',
+  reviveAd: '📺 Continue for an ad', adStars: n => `📺 +${n} ⭐ for an ad`, adNote: n => `Left today: ${n}`, adsT: 'Ads' });
 const L = k => TXT[LANG][k];
 function applyLang() {
   LANG = SET.lang === 'auto' ? autoLang() : SET.lang;
@@ -1696,6 +1708,7 @@ function gameOver(why) {
   const rv = document.getElementById('revive'), cost = reviveCost();
   rv.innerHTML = `<img src="assets/revive.png" alt="">${L('revive')(cost)} <img src="assets/star.png" alt="" style="width:20px;height:20px;margin:0 0 0 2px;vertical-align:-4px">`;
   rv.classList.toggle('hidden', S.revives >= 2 || PRO.stars < cost);
+  byId('reviveAd').classList.toggle('hidden', !ADS_BLOCK || !adCtl || S.adRevive || S.revives >= 2);
   setTimeout(() => document.getElementById('over').classList.remove('hidden'), 600);
 }
 document.getElementById('play').onclick = showLevels;
@@ -1708,7 +1721,7 @@ document.getElementById('again').onclick = start;
 // ---------- этап 7: картинка-результат, «Поделиться», рефералы, «Подписаться» ----------
 const byId = id => document.getElementById(id);
 const APP_LINK = 'https://t.me/ab_kisa_bot/chatclimber';
-const CHANNEL_URL = '';                               // ссылка на канал «Апка» — появится, когда канал станет публичным
+const CHANNEL_URL = 'https://t.me/apka_lab';          // канал «Апка»
 const myId = () => tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : 0;
 const refLink = () => myId() ? `${APP_LINK}?startapp=r${myId()}` : APP_LINK;
 const openTg = url => { if (inTg) tg.openTelegramLink(url); else window.open(url, '_blank'); };
@@ -1801,10 +1814,22 @@ function renderShop() {
     h += `<div class="item"><img class="wi" src="assets/weapon-${w}.png" alt=""><span class="mid"><b>${L('weapons')[w]}</b><small>${on ? L('startReady') : L('startDesc')}</small></span>` +
       (on ? '<span class="max">✓</span>' : `<button class="buy${poor(c)}" data-sw="${w}">${starPrice(c)}</button>`) + '</div>';
   }
+  if (API_URL && inTg) {                             // этап 8: покупки за Telegram Stars (через сервер)
+    h += `<h3>${L('buyStars')}</h3><p class="note">${L('buyNote')}</p>`;
+    for (const id of ['pack_s', 'pack_m', 'pack_l']) h += `<div class="item"><img class="wi" src="assets/${id === 'pack_s' ? 'star' : 'star-pile'}.png" alt=""><span class="mid"><b>${L('items')[id][0]}</b><small>${L('items')[id][1]}</small></span><button class="buy xtr" data-xtr="${id}">${PAY[id]} Stars</button></div>`;
+    h += `<h3>${L('donate')}</h3><p class="note">${L('donateNote')}</p>`;
+    for (const id of ['donate_50', 'donate_150', 'donate_500']) h += `<div class="item"><img class="wi" src="assets/gift-open.png" alt=""><span class="mid"><b>${L('items')[id][0]}</b><small>💙</small></span><button class="buy xtr" data-xtr="${id}">${PAY[id]} Stars</button></div>`;
+  }
+  if (ADS_BLOCK) {
+    const left = adsLeft();
+    h += `<h3>${L('adsT')}</h3><div class="item"><img class="wi" src="assets/star.png" alt=""><span class="mid"><b>${L('adStars')(AD_STARS)}</b><small>${L('adNote')(left)}</small></span><button class="buy${left ? '' : ' poor'}" data-ad="1">▶</button></div>`;
+  }
   document.getElementById('shopBody').innerHTML = h;
 }
 document.getElementById('shopBody').addEventListener('click', e => {
-  const b = e.target.closest('[data-skin],[data-up],[data-sw]'); if (!b) return;
+  const b = e.target.closest('[data-skin],[data-up],[data-sw],[data-xtr],[data-ad]'); if (!b) return;
+  if (b.dataset.xtr) { buyXtr(b.dataset.xtr); return; }
+  if (b.dataset.ad) { if (adsLeft()) showAd(() => { PRO.ads = { d: dayStr(), n: (PRO.ads && PRO.ads.d === dayStr() ? PRO.ads.n : 0) + 1 }; grant(AD_STARS); sfx('star'); savePro(true); renderShop(); showStars(); }); return; }
   const pay = n => { if (PRO.stars < n) { haptic('light'); sfx('deny'); return false; } PRO.stars -= n; sfx('buy'); haptic('medium'); return true; };
   if (b.dataset.skin) {
     const id = b.dataset.skin;
@@ -1840,7 +1865,7 @@ const GIFT = [10, 15, 20, 25, 30, 40, 60];
 let giftChecked = false;
 function checkLogin() {
   if (giftChecked) return; giftChecked = true;
-  checkRef();
+  checkRef(); showSupporter(); syncServer();
   const today = dayStr(); if (PRO.login.last === today) return;
   const n = PRO.login.last === dayStr(Date.now() - 864e5) ? PRO.login.n + 1 : 1, reward = GIFT[Math.min(n, 7) - 1];
   document.getElementById('giftTitle').textContent = L('giftTitle')(n);
@@ -1856,7 +1881,48 @@ function checkLogin() {
   };
   document.getElementById('gift').classList.remove('hidden');
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) savePro(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) savePro(true); else syncServer(); });
+
+// ---------- этап 8: деньги — Telegram Stars через сервер, донат, реклама за награду ----------
+const API_URL = '';            // адрес Cloudflare Worker (server/worker.js), например https://chat-climber.<имя>.workers.dev
+const ADS_BLOCK = '';          // blockId рекламного блока AdsGram (Rewarded), появится после регистрации
+const PAY = { pack_s: 25, pack_m: 60, pack_l: 130, donate_50: 50, donate_150: 150, donate_500: 500 };   // цены в Stars (как на сервере)
+const AD_STARS = 25, AD_DAY = 5;
+const api = (path, body) => fetch(API_URL + path, { method: 'POST', headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ initData: tg.initData, lang: LANG, ...body }) }).then(r => r.json());
+function buyXtr(item) {
+  if (!API_URL || !inTg) return;
+  api('/api/invoice', { item }).then(r => {
+    if (!r.link) throw 0;
+    tg.openInvoice(r.link, st => { if (st === 'paid') { sfx('buy'); setTimeout(syncServer, 800); setTimeout(syncServer, 4000); } });
+  }).catch(() => { try { tg.showAlert(L('payFail')); } catch (e) {} });
+}
+let syncing = false;
+function syncServer() {
+  if (!API_URL || !inTg || syncing) return; syncing = true;
+  api('/api/sync', {}).then(r => {
+    const got = (r.grants || []).filter(g => !(PRO.got || []).includes(g.id));   // одну выдачу не берём дважды
+    for (const g of got) {
+      grant(g.stars || 0); PRO.got = (PRO.got || []).concat(g.id).slice(-200);
+      if (g.donate) { PRO.supporter = true; toast('gift-open', L('paidT'), L('thanks'), 0); }
+      else if (g.item === 'ref') toast('gift-open', L('refT'), '', g.stars);
+      else toast('star-pile', L('paidT'), L('items')[g.item] ? L('items')[g.item][0] : '', g.stars);
+    }
+    if (got.length) { savePro(true); showStars(); showSupporter(); if (!byId('shop').classList.contains('hidden')) renderShop(); }
+    if ((r.grants || []).length) api('/api/ack', { ids: r.grants.map(g => g.id) });
+  }).catch(() => {}).finally(() => { syncing = false; });
+}
+const showSupporter = () => byId('supporter').classList.toggle('hidden', !PRO.supporter);
+// реклама AdsGram (Rewarded): скрипт грузим только когда задан блок
+let adCtl = null;
+if (ADS_BLOCK) { const sc = document.createElement('script'); sc.src = 'https://sad.adsgram.ai/js/sad.min.js'; sc.onload = () => { try { adCtl = window.Adsgram.init({ blockId: ADS_BLOCK }); } catch (e) {} }; document.head.appendChild(sc); }
+const adsLeft = () => Math.max(0, AD_DAY - (PRO.ads && PRO.ads.d === dayStr() ? PRO.ads.n : 0));
+function showAd(onReward) {
+  if (!adCtl) return;
+  setMusic(null); const wasMusic = SET.music; SET.music = false; applyVolumes();
+  adCtl.show().then(() => onReward()).catch(() => {}).finally(() => { SET.music = wasMusic; applyVolumes(); });
+}
+byId('reviveAd').onclick = () => { if (!S || S.running || S.adRevive) return; showAd(() => { S.adRevive = 1; S.revives = (S.revives || 0); const c = reviveCost(); PRO.stars += c; byId('revive').click(); }); };
 
 // ---------- пауза и настройки ----------
 const $ = id => document.getElementById(id);
