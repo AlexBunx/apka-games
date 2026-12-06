@@ -145,6 +145,10 @@
   .days i.on { background: #2ef2f2; color: #10161a; font-weight: 800; }
   #revive img { width: 26px; height: 26px; image-rendering: pixelated; vertical-align: -6px; margin-right: 4px; }
   #overStars, #winStars { color: #ffd23f; font-weight: 700; }
+  #card { z-index: 7; gap: 10px; }
+  #cardImg { max-width: 100%; max-height: 58vh; border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.5); -webkit-touch-callout: default; user-select: auto; -webkit-user-select: auto; pointer-events: auto; }
+  #card .note { text-align: center; }
+  .subBtn img { width: 22px; height: 22px; image-rendering: pixelated; vertical-align: -5px; }
 </style>
 </head>
 <body>
@@ -175,6 +179,7 @@
     <button class="btn" id="play" data-i="play"></button>
     <div class="row"><button class="btn ghost" id="toShop" data-i="shop"></button><button class="btn ghost" id="toProgress" data-i="progress"></button>
     <button class="btn ghost" id="setFromStart" aria-label="settings">⚙</button></div>
+    <button class="btn ghost subBtn hidden" id="subscribe"><img src="assets/subscribe.png" alt=""> <span data-i="subscribe"></span></button>
   </div>
 
   <div class="screen hidden" id="over">
@@ -186,6 +191,14 @@
     <button class="btn" id="revive"></button>
     <button class="btn" id="again" data-i="again"></button>
     <button class="btn ghost" id="share" data-i="share"></button>
+  </div>
+
+  <div class="screen hidden" id="card">
+    <img id="cardImg" alt="">
+    <p class="note" id="cardNote"></p>
+    <button class="btn" id="cardShare"></button>
+    <button class="btn ghost" id="cardLink" data-i="sendLink"></button>
+    <button class="btn ghost" id="cardBack" data-i="back"></button>
   </div>
 
   <div class="screen hidden" id="levels">
@@ -202,6 +215,7 @@
     <p id="winStats"></p>
     <p id="winStars"></p>
     <button class="btn" id="next" data-i="next"></button>
+    <button class="btn ghost" id="winShare" data-i="share"></button>
     <button class="btn ghost" id="winMenu" data-i="chats"></button>
   </div>
 
@@ -310,7 +324,12 @@ Object.assign(TXT.ru, {
     stargazer: ['Звездочёт', 'Собери 1000 звёздочек'], week: ['Неделя подряд', 'Заходи 7 дней подряд'], 'dont-reply': ['Не отвечай', 'Сбей «Бывшего» оба раза'] },
   achGot: 'Достижение!', questDone: 'Задание выполнено!', revive: n => `Продолжить · ${n}`, runStars: (n, t) => `+${n} ⭐ за игру · всего ${t}`,
   winStarsT: (n, t) => `+${n} ⭐ за чат · всего ${t}`, giftTitle: n => `День ${n} подряд!`, giftOpen: 'Открыть подарок', giftGot: n => `+${n} ⭐ Заходи завтра, подарок будет больше.`,
-  giftOk: 'Забрать', startWith: 'Стартовое оружие', bought: 'Куплено!' });
+  giftOk: 'Забрать', startWith: 'Стартовое оружие', bought: 'Куплено!',
+  sendLink: '✈️ Отправить ссылку в Telegram', back: 'Назад', shareImg: '📤 Поделиться картинкой', saveImg: '💾 Сохранить картинку',
+  cardHint: 'Удерживай картинку, чтобы сохранить её или переслать.', cardPts: 'очков', cardH: (h, k, st) => `Высота ${h} · сбито ${k} · ⭐ ${st}`,
+  cardWin: c => `Прошёл чат «${c}»`, cardChat: c => `Чат «${c}»`, cardAsk: 'Обгонишь?', invite: '🤝 Позвать друга', inviteNote: 'Друг по твоей ссылке получит 50 ⭐ на старте.',
+  inviteText: 'Залезай в «Вверх по чату»: прыгай по переписке и расстреливай спам 💬🔫 По моей ссылке +50 ⭐ на старте', refGift: 'Подарок от друга', refTitle: '+50 ⭐ на старт',
+  subscribe: 'Подписаться на канал' });
 Object.assign(TXT.en, {
   shop: '🛒 Shop', progress: '🏆 Progress', skins: 'Hero skins', upgrades: 'Weapon upgrades', startW: 'Starting weapon',
   upNote: 'Upgraded weapons last longer but drop less often.', startNote: 'One-game purchase: you start the next game with this weapon.',
@@ -327,7 +346,12 @@ Object.assign(TXT.en, {
     stargazer: ['Stargazer', 'Collect 1000 stars'], week: ['Full week', 'Play 7 days in a row'], 'dont-reply': ['Don\'t reply', 'Shoot the Ex both times'] },
   achGot: 'Achievement!', questDone: 'Task complete!', revive: n => `Continue · ${n}`, runStars: (n, t) => `+${n} ⭐ this game · ${t} total`,
   winStarsT: (n, t) => `+${n} ⭐ for the chat · ${t} total`, giftTitle: n => `Day ${n} in a row!`, giftOpen: 'Open the gift', giftGot: n => `+${n} ⭐ Come back tomorrow for a bigger one.`,
-  giftOk: 'Collect', startWith: 'Starting weapon', bought: 'Bought!' });
+  giftOk: 'Collect', startWith: 'Starting weapon', bought: 'Bought!',
+  sendLink: '✈️ Send the link in Telegram', back: 'Back', shareImg: '📤 Share the picture', saveImg: '💾 Save the picture',
+  cardHint: 'Press and hold the picture to save or forward it.', cardPts: 'points', cardH: (h, k, st) => `Height ${h} · shot ${k} · ⭐ ${st}`,
+  cardWin: c => `Cleared “${c}”`, cardChat: c => `Chat “${c}”`, cardAsk: 'Can you beat me?', invite: '🤝 Invite a friend', inviteNote: 'A friend who joins by your link gets 50 ⭐ to start.',
+  inviteText: 'Try Chat Climber: jump up the chat and shoot the spam 💬🔫 My link gives you +50 ⭐ to start', refGift: 'Gift from a friend', refTitle: '+50 ⭐ to start',
+  subscribe: 'Follow the channel' });
 const L = k => TXT[LANG][k];
 function applyLang() {
   LANG = SET.lang === 'auto' ? autoLang() : SET.lang;
@@ -1681,11 +1705,66 @@ document.getElementById('winMenu').onclick = showLevels;
 if (tg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9'))
   tg.CloudStorage.getItem(PROG_KEY, (e, v) => { if (!e && v) { try { const c = JSON.parse(v); if (c.open > LVL.open) { LVL = c; localStorage.setItem(PROG_KEY, v); } } catch (x) {} } });
 document.getElementById('again').onclick = start;
-document.getElementById('share').onclick = () => {
-  const text = L('brag')(S.maxH, S.score);
-  const url = `https://t.me/share/url?url=${encodeURIComponent('https://t.me/ab_kisa_bot/chatclimber')}&text=${encodeURIComponent(text)}`;
-  if (inTg) tg.openTelegramLink(url); else window.open(url, '_blank');
+// ---------- этап 7: картинка-результат, «Поделиться», рефералы, «Подписаться» ----------
+const byId = id => document.getElementById(id);
+const APP_LINK = 'https://t.me/ab_kisa_bot/chatclimber';
+const CHANNEL_URL = '';                               // ссылка на канал «Апка» — появится, когда канал станет публичным
+const myId = () => tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : 0;
+const refLink = () => myId() ? `${APP_LINK}?startapp=r${myId()}` : APP_LINK;
+const openTg = url => { if (inTg) tg.openTelegramLink(url); else window.open(url, '_blank'); };
+const shareUrl = text => `https://t.me/share/url?url=${encodeURIComponent(refLink())}&text=${encodeURIComponent(text)}`;
+const cardBg = new Image(); cardBg.src = 'assets/share-card-bg.jpg';
+let cardBlob = null, cardText = '';
+function makeCard(won) {
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), F = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif', lv = LEVELS[S.level], t = lv[LANG].title;
+  if (ready(cardBg)) g.drawImage(cardBg, 0, 0, W, H); else { g.fillStyle = '#2c333a'; g.fillRect(0, 0, W, H); }
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.save(); g.shadowColor = '#2ef2f2'; g.shadowBlur = 24; g.fillStyle = '#fff'; g.font = `900 88px ${F}`; g.fillText(L('title').toUpperCase(), W / 2, 165); g.restore();
+  g.fillStyle = '#9aa3aa'; g.font = `700 44px ${F}`; g.fillText(`${lv.ava} ${won ? L('cardWin')(t) : L('cardChat')(t)}`, W / 2, 238);
+  // герой в позе выстрела (кадр 3), ×8, с неоновым ореолом
+  const hi = heroImg(), sc = 8, hw = 44 * sc, hh = 68 * sc, hx = W / 2 - hw / 2 + 4 * sc, hy = 290;
+  g.save(); g.imageSmoothingEnabled = false; g.shadowColor = 'rgba(46,242,242,.7)'; g.shadowBlur = 30;
+  if (ready(hi)) g.drawImage(hi, 132, 0, 44, 68, hx, hy, hw, hh); g.restore();
+  g.fillStyle = '#fff'; g.font = `900 190px ${F}`; g.fillText(String(S.score), W / 2, 1030);
+  g.fillStyle = '#9aa3aa'; g.font = `700 44px ${F}`; g.fillText(L('cardPts'), W / 2, 1085);
+  g.fillStyle = '#ffd23f'; g.font = `800 46px ${F}`; g.fillText(L('cardH')(S.maxH, S.kills, S.starsRun || 0), W / 2, 1160);
+  // пузырь как в Telegram с вызовом и ссылкой
+  const bw = 760, bx = W / 2 - bw / 2, by = 1200, bh = 110;
+  g.fillStyle = '#e1ffc7'; g.beginPath(); g.roundRect ? g.roundRect(bx, by, bw, bh, 30) : g.rect(bx, by, bw, bh); g.fill();
+  g.fillStyle = '#212121'; g.font = `800 42px ${F}`; g.fillText(L('cardAsk'), W / 2, by + 50);
+  g.fillStyle = '#3390ec'; g.font = `600 32px ${F}`; g.fillText(APP_LINK.replace('https://', ''), W / 2, by + 92);
+  return c;
+}
+function openCard(won) {
+  const c = makeCard(won); cardText = L('brag')(S.maxH, S.score);
+  byId('cardImg').src = c.toDataURL('image/jpeg', .9); cardBlob = null;
+  c.toBlob(b => { cardBlob = b; const f = new File([b], 'chat-climber.jpg', { type: 'image/jpeg' });
+    const canFile = !!(navigator.canShare && navigator.canShare({ files: [f] }));
+    byId('cardShare').textContent = canFile ? L('shareImg') : L('saveImg'); byId('cardShare').dataset.mode = canFile ? 'share' : 'save';
+    byId('cardShare').classList.toggle('hidden', !canFile && inTg);   // в Telegram без системного «Поделиться» — сохранять удержанием
+  }, 'image/jpeg', .9);
+  byId('cardNote').textContent = L('cardHint');
+  byId('card').classList.remove('hidden');
+}
+byId('cardShare').onclick = async () => {
+  if (!cardBlob) return;
+  const f = new File([cardBlob], 'chat-climber.jpg', { type: 'image/jpeg' });
+  if (byId('cardShare').dataset.mode === 'share') { try { await navigator.share({ files: [f], text: `${cardText} ${refLink()}` }); } catch (e) {} }
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(cardBlob); a.download = 'chat-climber.jpg'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 };
+byId('cardLink').onclick = () => openTg(shareUrl(cardText));
+byId('cardBack').onclick = () => byId('card').classList.add('hidden');
+document.getElementById('share').onclick = () => openCard(false);
+byId('winShare').onclick = () => openCard(true);
+// «Подписаться» на канал — кнопка видна, когда задана ссылка
+if (CHANNEL_URL) { byId('subscribe').classList.remove('hidden'); byId('subscribe').onclick = () => openTg(CHANNEL_URL); }
+// реферал: новичок по ссылке друга получает 50 ⭐ (награда пригласившему — с сервером на этапе 8)
+function checkRef() {
+  const sp = tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param, m = /^r(\d+)$/.exec(sp || '');
+  if (!m || +m[1] === myId() || PRO.refBy || PRO.st.kill || PRO.earned >= 100) return;
+  PRO.refBy = +m[1]; grant(50); toast('gift-open', L('refGift'), L('refTitle'), 0); savePro(true); showStars();
+}
 
 // ---------- этап 5: продолжение, магазин, прогресс, подарок ----------
 document.getElementById('revive').onclick = () => {
@@ -1748,7 +1827,9 @@ function renderProgress() {
     h += `<div class="ach${got ? ' got' : ''}"><img src="assets/ach-${got ? a.id : 'locked'}.png" alt=""><b>${name}</b><small>${desc}</small>` +
       (got ? '' : `<span class="bar"><i style="width:${v / a.goal * 100}%"></i></span>`) + `<em>${got ? '✓ ' : ''}+${a.r}⭐</em></div>`;
   }
-  document.getElementById('progBody').innerHTML = h + '</div>';
+  h += `</div><h3>${L('invite')}</h3><div class="item"><img class="wi" src="assets/gift-closed.png" alt=""><span class="mid"><small>${L('inviteNote')}</small></span><button class="buy" id="inviteBtn">✈️</button></div>`;
+  document.getElementById('progBody').innerHTML = h;
+  document.getElementById('inviteBtn').onclick = () => openTg(shareUrl(L('inviteText')));
 }
 document.addEventListener('click', e => { if (e.target.closest('.btn, .lvl, .card')) sfx('ui'); });
 document.getElementById('toShop').onclick = () => { renderShop(); openScreen('shop'); };
@@ -1759,6 +1840,7 @@ const GIFT = [10, 15, 20, 25, 30, 40, 60];
 let giftChecked = false;
 function checkLogin() {
   if (giftChecked) return; giftChecked = true;
+  checkRef();
   const today = dayStr(); if (PRO.login.last === today) return;
   const n = PRO.login.last === dayStr(Date.now() - 864e5) ? PRO.login.n + 1 : 1, reward = GIFT[Math.min(n, 7) - 1];
   document.getElementById('giftTitle').textContent = L('giftTitle')(n);
