@@ -30,13 +30,15 @@
     color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.45);
   }
   #score { background: rgba(0,0,0,.28); border-radius: 14px; padding: 2px 12px; min-width: 44px; text-align: center; }
-  #weapon { font-size: 15px; font-weight: 700; background: rgba(0,0,0,.25); border-radius: 12px; padding: 3px 10px; min-width: 10px; }
+  #weapon { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; background: rgba(0,0,0,.3); border-radius: 12px; padding: 3px 9px 3px 5px; min-width: 10px; }
   #weapon:empty { display: none; }
+  #weapon img { width: 34px; height: 24px; object-fit: contain; image-rendering: pixelated; }
   #fire {
     position: absolute; right: 14px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 3;
     width: 88px; height: 88px; border-radius: 50%; border: none; font-size: 34px; padding: 0;
-    background: url(assets/fire-button.png) center / 100% 100% no-repeat; color: var(--accent-text); opacity: .95;
+    display: grid; place-items: center; background: url(assets/fire-button.png) center / 100% 100% no-repeat; color: var(--accent-text); opacity: .95;
   }
+  #fire img { width: 50px; height: 50px; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
   #fire:active, #fire.held { transform: scale(.94); filter: brightness(1.15); }
   #lives img { width: 22px; height: 22px; margin-left: 2px; vertical-align: middle; }
   .heroDemo { width: 66px; height: 102px; background: url(assets/hero.png) 0 0 / 264px 102px no-repeat; image-rendering: pixelated; filter: drop-shadow(0 0 6px rgba(46,242,242,.5)); }
@@ -88,7 +90,7 @@
   <div class="hud"><div class="hudL"><button id="pauseBtn" aria-label="pause">❚❚</button><div id="score">0</div></div><div id="weapon"></div><div id="lives"></div></div>
   <div id="prog"><div id="progTitle"></div><div id="progBar"><i></i></div></div>
   <div class="hint" id="hint"><span data-i="hint"></span></div>
-  <button id="fire">🔫</button>
+  <button id="fire" aria-label="Fire"><img id="fireIcon" src="assets/weapon-pistol.png" alt=""></button>
 
   <div class="screen" id="start">
     <div class="heroDemo"></div>
@@ -229,7 +231,7 @@ function readColors() {
 
 // ================= Спрайты (design v2) =================
 const IMG = {};
-['hero', 'pickup-ring', 'bg-tile-dark'].forEach(n => { const im = new Image(); im.src = `assets/${n}.png`; IMG[n] = im; });
+['hero', 'pickup-ring', 'bg-tile-dark', 'weapon-pistol', 'weapon-shotgun', 'weapon-smg', 'weapon-laser', 'weapon-rocket'].forEach(n => { const im = new Image(); im.src = `assets/${n}.png`; IMG[n] = im; });
 const ready = im => im && im.complete && im.naturalWidth > 0;
 // герой с неоновым ореолом рисуется один раз в отдельный холст (shadowBlur в каждом кадре тормозит)
 let heroGlow = null;
@@ -496,7 +498,9 @@ function shatter(b, n = 46) {
 function floatText(x, y, text, col) { S.floats.push({ x, y, text, col, life: .8 }); }
 function setWeapon(w) {
   S.weapon = w; S.wTime = WEAPONS[w].dur || 0;
-  document.getElementById('fire').textContent = WEAPONS[w].icon;
+  const fireButton = document.getElementById('fire');
+  document.getElementById('fireIcon').src = `assets/weapon-${w}.png`;
+  fireButton.setAttribute('aria-label', `${L('weapons')[w]} · fire`);
 }
 function damage(hit, n) {
   if (hit.dead) return;
@@ -581,10 +585,10 @@ function update(dt) {
   if (firing && S.fireCd <= 0) {
     const w = S.weapon, bx = p.x + p.w / 2 - 2, by = p.y - 4;
     S.fireCd = WEAPONS[w].cd;
-    if (w === 'shotgun') [-260, -90, 90, 260].forEach(vx => S.bullets.push({ x: bx, y: by, vx, vy: -1000, life: .35 }));
-    else if (w === 'laser') S.bullets.push({ x: bx, y: by, vx: 0, vy: -1600, life: .5, pierce: true, hitSet: new Set(), laser: true });
-    else if (w === 'rocket') S.bullets.push({ x: bx - 2, y: by, vx: 0, vy: -650, life: .9, rocket: true });
-    else S.bullets.push({ x: bx + (w === 'smg' ? rand(-6, 6) : 0), y: by, vx: 0, vy: -1100, life: .45 });
+    if (w === 'shotgun') [-260, -90, 90, 260].forEach(vx => S.bullets.push({ x: bx, y: by, vx, vy: -1000, life: .35, w, pellet: true }));
+    else if (w === 'laser') S.bullets.push({ x: bx, y: by, vx: 0, vy: -1600, life: .5, pierce: true, hitSet: new Set(), laser: true, w });
+    else if (w === 'rocket') S.bullets.push({ x: bx - 2, y: by, vx: 0, vy: -650, life: .9, rocket: true, w });
+    else S.bullets.push({ x: bx + (w === 'smg' ? rand(-6, 6) : 0), y: by, vx: 0, vy: -1100, life: .45, w });
     sfx(w === 'rocket' ? 'rocket' : 'shot'); S.shot++;
     // выстрел как событие (REFERENCES.md п.4): вспышка у дула, отдача, циановые искры
     S.muzzle = .07; S.recoil = .09; S.fireFrame = .18;
@@ -936,12 +940,26 @@ function draw() {
     ctx.fillStyle = '#fff'; ctx.font = '900 11px -apple-system, Segoe UI, Roboto, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', q.x + 7, q.y + 7.5);
   }
   for (const u of S.bullets) {
-    if (u.laser) { ctx.fillStyle = '#7cf4ff'; ctx.shadowColor = '#00d9ff'; ctx.shadowBlur = 8; rr(u.x, u.y, 4, 26, 2); ctx.fill(); ctx.shadowBlur = 0; }
-    else if (u.rocket) { ctx.fillStyle = C.text; rr(u.x, u.y, 8, 16, 4); ctx.fill(); ctx.fillStyle = C.bad; ctx.fillRect(u.x, u.y + 12, 8, 4); }
-    else {
-      ctx.fillStyle = 'rgba(46,242,242,.75)'; ctx.fillRect(u.x + 1, u.y + 8, 2, S.weapon === 'smg' ? 10 : 16);   // циановый след
-      ctx.fillStyle = 'rgba(255,60,60,.35)'; rr(u.x - 2, u.y - 2, 8, 13, 4); ctx.fill();   // ореол без shadowBlur
-      ctx.fillStyle = '#ff4a4a'; rr(u.x, u.y, 4, 9, 2); ctx.fill();
+    if (u.laser) {
+      ctx.fillStyle = 'rgba(46,242,242,.24)'; ctx.fillRect(u.x - 3, u.y, 10, 28);
+      ctx.fillStyle = '#2ef2f2'; ctx.fillRect(u.x, u.y, 4, 26);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(u.x + 1, u.y, 2, 24);
+    } else if (u.rocket) {
+      // Ракета: серебряный корпус, красные стабилизаторы и короткий циановый выхлоп.
+      ctx.fillStyle = '#2ef2f2'; ctx.fillRect(u.x + 3, u.y + 14, 2, 8);
+      ctx.fillStyle = '#a81818'; ctx.fillRect(u.x, u.y + 10, 3, 5); ctx.fillRect(u.x + 5, u.y + 10, 3, 5);
+      ctx.fillStyle = '#252b32'; ctx.fillRect(u.x + 2, u.y + 1, 4, 13);
+      ctx.fillStyle = '#f2f2f2'; ctx.fillRect(u.x + 3, u.y + 2, 2, 9);
+      ctx.fillStyle = '#c8961e'; ctx.fillRect(u.x + 3, u.y + 5, 2, 2);
+    } else if (u.pellet) {
+      ctx.fillStyle = 'rgba(46,242,242,.8)'; ctx.fillRect(u.x + 1, u.y + 5, 2, 8);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(u.x, u.y, 4, 5);
+      ctx.fillStyle = '#c8961e'; ctx.fillRect(u.x + 1, u.y + 5, 2, 2);
+    } else {
+      const rapid = u.w === 'smg';
+      ctx.fillStyle = 'rgba(46,242,242,.8)'; ctx.fillRect(u.x + 1, u.y + (rapid ? 4 : 7), 2, rapid ? 8 : 13);
+      ctx.fillStyle = rapid ? '#2ef2f2' : '#a81818'; ctx.fillRect(u.x, u.y, 4, rapid ? 5 : 7);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(u.x + 1, u.y, 2, 3);
     }
   }
   for (const k of S.pickups) {
@@ -949,8 +967,9 @@ function draw() {
     ctx.globalAlpha = k.life < 1.5 && Math.floor(k.life * 8) % 2 ? .35 : 1;
     if (ready(IMG['pickup-ring'])) ctx.drawImage(IMG['pickup-ring'], k.x - 3, k.y - 3 + bob, 40, 40);
     else { ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(k.x + 17, k.y + 17 + bob, 18, 0, 7); ctx.fill(); }
-    ctx.font = '20px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(WEAPONS[k.type].icon, k.x + 17, k.y + 18 + bob);
+    const pickupIcon = IMG[`weapon-${k.type}`];
+    if (ready(pickupIcon)) ctx.drawImage(pickupIcon, k.x + 1, k.y + 1 + bob, 32, 32);
+    else { ctx.font = '20px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(WEAPONS[k.type].icon, k.x + 17, k.y + 18 + bob); }
     ctx.globalAlpha = 1;
   }
   for (const q of S.parts) { ctx.globalAlpha = Math.min(1, q.life * 2); ctx.fillStyle = q.col; ctx.fillRect(q.x, q.y, q.s, q.s); }
@@ -977,7 +996,11 @@ function loop(t) {
     scoreEl.textContent = S.score;
     progTitle.textContent = `${LEVELS[S.level].ava} ${lvT(S.level).title} · ${Math.min(S.passed, S.total)}/${S.total}`;
     progFill.style.width = (100 * Math.min(1, S.passed / S.total)) + '%';
-    weaponEl.textContent = S.weapon !== 'pistol' ? `${WEAPONS[S.weapon].icon} ${L('weapons')[S.weapon]} ${Math.ceil(S.wTime)}${L('sec')}` : '';
+    const weaponStatus = S.weapon !== 'pistol' ? `${S.weapon}:${Math.ceil(S.wTime)}:${LANG}` : '';
+    if (weaponEl.dataset.status !== weaponStatus) {
+      weaponEl.dataset.status = weaponStatus;
+      weaponEl.innerHTML = weaponStatus ? `<img src="assets/weapon-${S.weapon}.png" alt=""><span>${L('weapons')[S.weapon]} ${Math.ceil(S.wTime)}${L('sec')}</span>` : '';
+    }
     const lv = Math.max(0, S.lives);
     if (livesEl.dataset.n != lv) { livesEl.dataset.n = lv; livesEl.innerHTML = '<img src="assets/heart-full.png" alt="">'.repeat(lv) + '<img src="assets/heart-empty.png" alt="">'.repeat(3 - lv); }
   }
