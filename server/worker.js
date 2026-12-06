@@ -63,7 +63,16 @@ export default {
       if (url.searchParams.get('key') !== env.WEBHOOK_SECRET) return new Response('no', { status: 403 });
       const r = await tgApi(env, 'setWebhook', { url: `${url.origin}/webhook`, secret_token: env.WEBHOOK_SECRET,
         allowed_updates: ['message', 'pre_checkout_query'] });
-      return new Response(JSON.stringify(r), { headers: { 'content-type': 'application/json' } });
+      // меню команд бота (кнопка «Меню»): только то, на что отвечает этот сервер
+      const cmds = {
+        ru: [{ command: 'start', description: 'Играть в Chat Climber' }, { command: 'paysupport', description: 'Помощь с оплатой' }],
+        en: [{ command: 'start', description: 'Play Chat Climber' }, { command: 'paysupport', description: 'Payment support' }] };
+      const menu = [];
+      for (const scope of [{ type: 'default' }, { type: 'all_private_chats' }]) {
+        menu.push(await tgApi(env, 'setMyCommands', { commands: cmds.en, scope }));
+        menu.push(await tgApi(env, 'setMyCommands', { commands: cmds.ru, scope, language_code: 'ru' }));
+      }
+      return new Response(JSON.stringify({ webhook: r, menu: menu.every(x => x.ok) }), { headers: { 'content-type': 'application/json' } });
     }
 
     if (url.pathname === '/webhook' && req.method === 'POST') {
