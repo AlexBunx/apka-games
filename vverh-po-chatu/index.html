@@ -31,8 +31,13 @@
   }
   #score { background: rgba(0,0,0,.28); border-radius: 14px; padding: 2px 12px; min-width: 44px; text-align: center; }
   #weapon { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; background: rgba(0,0,0,.3); border-radius: 12px; padding: 3px 9px 3px 5px; min-width: 10px; }
-  #weapon:empty { display: none; }
+  #weapon:empty { visibility: hidden; }
   #weapon img { width: 34px; height: 24px; object-fit: contain; image-rendering: pixelated; }
+  #buffs { position: absolute; top: 90px; right: 14px; z-index: 2; pointer-events: none; display: flex; gap: 6px; }
+  #buffs span { display: flex; align-items: center; gap: 3px; background: rgba(0,0,0,.3); border-radius: 10px; padding: 2px 7px 2px 3px; color: #fff; font-size: 12px; font-weight: 700; }
+  #buffs img { width: 20px; height: 20px; image-rendering: pixelated; }
+  #lives { white-space: nowrap; }
+  #lives.many img { width: 16px; height: 16px; margin-left: 1px; }
   #fire {
     position: absolute; right: 14px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 3;
     width: 88px; height: 88px; border-radius: 50%; border: none; font-size: 34px; padding: 0;
@@ -89,6 +94,7 @@
   <canvas id="cv"></canvas>
   <div class="hud"><div class="hudL"><button id="pauseBtn" aria-label="pause">❚❚</button><div id="score">0</div></div><div id="weapon"></div><div id="lives"></div></div>
   <div id="prog"><div id="progTitle"></div><div id="progBar"><i></i></div></div>
+  <div id="buffs"></div>
   <div class="hint" id="hint"><span data-i="hint"></span></div>
   <button id="fire" aria-label="Fire"><img id="fireIcon" src="assets/weapon-pistol.png" alt=""></button>
 
@@ -174,8 +180,8 @@ function autoLang() {
 let LANG = SET.lang === 'auto' ? autoLang() : SET.lang;
 const TXT = {
   ru: { title: 'Вверх по чату', intro: 'Переписка разрослась на 3000 сообщений. Прыгай по ним наверх и расстреливай всё, что бесит.',
-    how1: 'веди пальцем, чтобы бежать', how2: 'стреляй по сообщениям и фото', how3: 'красные сообщения кусаются, их только сбивать',
-    how4: 'сбитое сообщение больше не держит', how5: 'подбирай дробовик, автомат, лазер и ракетницу', how6: 'голосовые подкидывают выше, пунктирные исчезают после прочтения, пересланные ездят', play: 'Поехали', again: 'Ещё раз',
+    how1: 'веди пальцем, чтобы бежать', how2: 'стреляй по сообщениям и фото', how3: 'красные сообщения кусаются и стреляют, у каждого свой характер',
+    how4: 'сбитое сообщение больше не держит', how5: 'подбирай оружие и бонусы: щит, магнит, страховку, «удалить у всех», +жизнь', how6: 'голосовые подкидывают выше, пунктирные исчезают после прочтения, пересланные ездят', play: 'Поехали', again: 'Ещё раз',
     share: 'Похвастаться', settings: 'Настройки', paused: 'Пауза', resume: 'Продолжить', menu: 'В меню', sound: 'Звук',
     vibro: 'Вибрация', lang: 'Язык', auto: 'Авто', ok: 'Готово', hint: 'Веди пальцем влево-вправо · жми огонь',
     best: 'Рекорд', fell: 'Улетел вниз', killed: 'Тебя добили сообщения', stats: (h, k) => `Высота ${h} · сбито бесячих: ${k}`,
@@ -184,10 +190,11 @@ const TXT = {
     chatEnd: 'Конец переписки', fwd: 'Переслано от', read: 'Прочитано', boing: 'пружинит!', msgs: n => `${n} сообщений`, locked: '🔒', done: '✓', boss: 'БОСС',
     winStats: (k, b) => `Сбито бесячих: ${k} · бонус за чат: +${b}`, lastChat: 'Это был последний чат. Скоро будут новые!',
     sky: ['☀️ Утро', '🌤️ День', '🌇 Вечер', '🌙 Ночь', '🌌 Глубокая ночь'],
-    weapons: { pistol: 'Пистолет', shotgun: 'Дробовик', smg: 'Автомат', laser: 'Лазер', rocket: 'Ракеты' } },
+    weapons: { pistol: 'Пистолет', shotgun: 'Дробовик', smg: 'Автомат', laser: 'Лазер', rocket: 'Ракеты', banhammer: 'Бан-хаммер', mute: 'Мьют' },
+    bonuses: { shield: 'Щит', magnet: 'Магнит', jump: 'Страховка', wipe: 'Удалить у всех', life: '+1 жизнь' }, blocked: 'щит!', frozen: 'мьют' },
   en: { title: 'Chat Climber', intro: 'The chat has grown to 3000 messages. Jump up them and shoot down everything that annoys you.',
-    how1: 'slide your finger to run', how2: 'shoot messages and photos', how3: 'red messages bite, shoot them down',
-    how4: 'a shot message no longer holds you', how5: 'pick up the shotgun, SMG, laser, and rocket launcher', how6: 'voice messages bounce you higher, dashed ones vanish once read, forwarded ones slide', play: 'Play', again: 'Again',
+    how1: 'slide your finger to run', how2: 'shoot messages and photos', how3: 'red messages bite and shoot back, each has its own trick',
+    how4: 'a shot message no longer holds you', how5: 'grab weapons and bonuses: shield, magnet, safety jump, delete for all, +life', how6: 'voice messages bounce you higher, dashed ones vanish once read, forwarded ones slide', play: 'Play', again: 'Again',
     share: 'Brag', settings: 'Settings', paused: 'Paused', resume: 'Resume', menu: 'Menu', sound: 'Sound',
     vibro: 'Vibration', lang: 'Language', auto: 'Auto', ok: 'Done', hint: 'Slide left-right · hold fire',
     best: 'Best', fell: 'You fell down', killed: 'The messages got you', stats: (h, k) => `Height ${h} · annoying ones shot: ${k}`,
@@ -196,7 +203,8 @@ const TXT = {
     chatEnd: 'End of chat', fwd: 'Forwarded from', read: 'Read', boing: 'boing!', msgs: n => `${n} messages`, locked: '🔒', done: '✓', boss: 'BOSS',
     winStats: (k, b) => `Annoying ones shot: ${k} · chat bonus: +${b}`, lastChat: 'That was the last chat. More coming soon!',
     sky: ['☀️ Morning', '🌤️ Day', '🌇 Evening', '🌙 Night', '🌌 Deep night'],
-    weapons: { pistol: 'Pistol', shotgun: 'Shotgun', smg: 'SMG', laser: 'Laser', rocket: 'Rocket launcher' } },
+    weapons: { pistol: 'Pistol', shotgun: 'Shotgun', smg: 'SMG', laser: 'Laser', rocket: 'Rocket launcher', banhammer: 'Ban hammer', mute: 'Mute' },
+    bonuses: { shield: 'Shield', magnet: 'Magnet', jump: 'Safety jump', wipe: 'Delete for all', life: '+1 life' }, blocked: 'shield!', frozen: 'muted' },
 };
 const L = k => TXT[LANG][k];
 function applyLang() {
@@ -232,7 +240,7 @@ function readColors() {
 
 // ================= Спрайты (design v2) =================
 const IMG = {};
-['hero', 'pickup-ring', 'bg-tile-dark', 'weapon-pistol', 'weapon-shotgun', 'weapon-smg', 'weapon-laser', 'weapon-rocket'].forEach(n => { const im = new Image(); im.src = `assets/${n}.png`; IMG[n] = im; });
+['hero', 'pickup-ring', 'bg-tile-dark', 'heart-full', 'weapon-pistol', 'weapon-shotgun', 'weapon-smg', 'weapon-laser', 'weapon-rocket', 'weapon-banhammer', 'weapon-mute', 'bonus-shield', 'bonus-magnet', 'bonus-jump', 'bonus-wipe'].forEach(n => { const im = new Image(); im.src = `assets/${n}.png`; IMG[n] = im; });
 const ready = im => im && im.complete && im.naturalWidth > 0;
 // герой с неоновым ореолом рисуется один раз в отдельный холст (shadowBlur в каждом кадре тормозит)
 let heroGlow = null;
@@ -265,18 +273,28 @@ CONTENT.ru.GEOS = ['Я тут', 'Жду у входа', 'Парковка тут
 CONTENT.en.GEOS = ['I\'m here', 'At the entrance', 'Parked here', 'Café nearby'];
 CONTENT.ru.FILES = [['отчёт_финал_v7.pdf', '2,4 МБ'], ['счёт_ноябрь.xlsx', '88 КБ'], ['фото_с_ДР.zip', '146 МБ'], ['договор.docx', '310 КБ'], ['резюме_new.pdf', '1,1 МБ']];
 CONTENT.en.FILES = [['report_final_v7.pdf', '2.4 MB'], ['invoice_nov.xlsx', '88 KB'], ['bday_photos.zip', '146 MB'], ['contract.docx', '310 KB'], ['resume_new.pdf', '1.1 MB']];
+// этап 4 (ответы 14–15): у каждого врага своё свойство, все иногда стреляют в ответ
+//   split — делится на двух мелких, armor — броня (мелкие пули вполсилы), fast — быстрый,
+//   back — возвращается один раз, spread — стреляет веером, aim — прицельно, homing — ползёт к герою, blink — телепорт
+const ENEMY_TRAITS = { spam: 'split', bank: 'armor', courier: 'fast', ex: 'back', house: 'spread', boss: 'aim', mom: 'homing', robo: 'blink', sub: 'aim' };
+const TRAIT_ICON = { split: '✂', armor: '🛡', fast: '»', back: '↺', spread: '⁂', aim: '◎', homing: '➜', blink: '✦' };
 CONTENT.ru.ENEMIES = [
-  { who: 'Начальник', text: 'Срочно! На минутку' },
-  { who: 'Спам', text: 'Вы выиграли iPhone' },
-  { who: 'Банк', text: 'Одобрен кредит 0%' },
-  { who: 'Домовой чат', text: 'Кто паркуется у 3 подъезда?!' },
-  { who: 'Бывший', text: 'Привет, как дела?)' },
-  { who: 'Курьер', text: 'Буду с 9 до 21' },
+  { id: 'boss', who: 'Начальник', text: 'Срочно! На минутку' },
+  { id: 'spam', who: 'Спам', text: 'Вы выиграли iPhone' },
+  { id: 'bank', who: 'Банк', text: 'Одобрен кредит 0%' },
+  { id: 'house', who: 'Домовой чат', text: 'Кто паркуется у 3 подъезда?!' },
+  { id: 'ex', who: 'Бывший', text: 'Привет, как дела?)', back: 'Это снова я)' },
+  { id: 'courier', who: 'Курьер', text: 'Буду с 9 до 21' },
+  { id: 'mom', who: 'Мама', text: 'Ты где? Ответь!' },
+  { id: 'robo', who: 'Робокол', text: 'Вам звонит служба безопасности' },
+  { id: 'sub', who: 'Подписка', text: 'Продлена: 999 ₽/мес' },
 ];
 CONTENT.en.ENEMIES = [
-  { who: 'Boss', text: 'Urgent! Got a minute?' }, { who: 'Spam', text: 'You won an iPhone' },
-  { who: 'Bank', text: 'Loan approved at 0%' }, { who: 'Building chat', text: 'Who parked at door 3?!' },
-  { who: 'Ex', text: 'Hey, how are you?)' }, { who: 'Courier', text: 'Arriving 9am to 9pm' },
+  { id: 'boss', who: 'Boss', text: 'Urgent! Got a minute?' }, { id: 'spam', who: 'Spam', text: 'You won an iPhone' },
+  { id: 'bank', who: 'Bank', text: 'Loan approved at 0%' }, { id: 'house', who: 'Building chat', text: 'Who parked at door 3?!' },
+  { id: 'ex', who: 'Ex', text: 'Hey, how are you?)', back: 'It\'s me again)' }, { id: 'courier', who: 'Courier', text: 'Arriving 9am to 9pm' },
+  { id: 'mom', who: 'Mom', text: 'Where are you? Answer!' }, { id: 'robo', who: 'Robocall', text: 'This is your bank security' },
+  { id: 'sub', who: 'Subscription', text: 'Renewed: $9.99/mo' },
 ];
 CONTENT.ru.NAMES = [['Мама', '#e17076'], ['Вася', '#7bc862'], ['Лена', '#65aadd'], ['Дима', '#a695e7'], ['Оля', '#ee7aae'], ['Серёга', '#6ec9cb'], ['Бабушка', '#faa774']];
 CONTENT.en.NAMES = [['Mom', '#e17076'], ['Mike', '#7bc862'], ['Lena', '#65aadd'], ['Dan', '#a695e7'], ['Olivia', '#ee7aae'], ['Sam', '#6ec9cb'], ['Grandma', '#faa774']];
@@ -387,12 +405,20 @@ function placeX(b) {
   b.w = Math.min(b.w, VW - AV - 24);
   b.x = b.side === 'in' ? AV + 6 : VW - b.w - 10;
 }
-function makeEnemy(y) {
-  const e = pick(ENEMIES);
+function makeEnemy(y, src) {
+  const e = src || pick(ENEMIES), trait = ENEMY_TRAITS[e.id];
   ctx.font = '600 14px -apple-system, Segoe UI, Roboto, sans-serif';
-  const w = Math.min(Math.max(ctx.measureText(e.text).width, ctx.measureText(e.who).width) + 30, VW * 0.7);
-  return { kind: 'enemy', who: e.who, text: e.text, w, h: 52, x: rand(10, VW - w - 10), y, hp: 3, maxHp: 3,
-    vx: rand(50, 90) * (Math.random() < .5 ? -1 : 1), flash: 0 };
+  const who = e.who + ' ' + TRAIT_ICON[trait];
+  const w = Math.min(Math.max(ctx.measureText(e.text).width, ctx.measureText(who).width + 20) + 30, VW * 0.7);
+  const hp = trait === 'armor' ? 6 : 3, spd = trait === 'fast' ? rand(150, 190) : trait === 'armor' ? rand(35, 55) : rand(50, 90);
+  return { kind: 'enemy', id: e.id, trait, src: e, who, text: e.text, w, h: 52, x: rand(10, VW - w - 10), y, hp, maxHp: hp,
+    vx: spd * (Math.random() < .5 ? -1 : 1), flash: 0, frozen: 0, armor: trait === 'armor',
+    shotCd: rand(1.5, 3.5), blinkCd: 2.5 };
+}
+// мелкий спам после деления
+function makeMini(parent, dir) {
+  return { kind: 'enemy', id: 'spam', trait: 'mini', who: parent.src.who, text: '💸', w: 64, h: 40, x: parent.x + parent.w / 2 - 32 + dir * 30,
+    y: parent.y + 6, hp: 1, maxHp: 1, vx: dir * rand(90, 130), flash: 0, frozen: 0, shotCd: 99, mini: true };
 }
 
 // ================= Оружие =================
@@ -402,8 +428,20 @@ const WEAPONS = {
   smg:     { icon: '🌀', name: 'Автомат',  cd: .055, dur: 8 },
   laser:   { icon: '⚡', name: 'Лазер',    cd: .1,  dur: 8 },
   rocket:  { icon: '🚀', name: 'Ракетница',   cd: .45, dur: 10 },
+  banhammer: { icon: '🔨', cd: .5, dur: 9 },    // этап 4: тяжёлый удар, пробивает броню
+  mute:    { icon: '🔇', cd: .2, dur: 9 },        // этап 4: замораживает врагов на 4 с
 };
-const DROPS = ['shotgun', 'smg', 'laser', 'rocket'];
+// бонусы (ответ 18): частота по ценности, жизнь реже всех
+const BONUS = { shield: 8, magnet: 10, jump: 12, wipe: 0, life: 0 };
+const DROP_W = { shotgun: 10, smg: 10, laser: 8, rocket: 7, banhammer: 6, mute: 6, shield: 7, magnet: 7, jump: 6, wipe: 3, life: 1.5 };
+function rollDrop() {
+  const pool = Object.entries(DROP_W).filter(([k]) => k !== S.weapon && !(k === 'life' && S.lives >= 5));
+  let r = Math.random() * pool.reduce((a, [, w]) => a + w, 0);
+  for (const [k, w] of pool) { r -= w; if (r <= 0) return k; }
+  return pool[0][0];
+}
+const isBonus = t => t in BONUS;
+const iconOf = t => IMG[t === 'life' ? 'heart-full' : isBonus(t) ? `bonus-${t}` : `weapon-${t}`];
 
 // ================= Состояние =================
 const G = 2000, JUMP = 940, MOVE = 420;
@@ -414,7 +452,7 @@ function reset() {
     running: true, t: 0, camY: 0, score: 0, kills: 0, shot: 0, lives: 3, inv: 0,
     p: { x: VW / 2 - 11, y: VH - 120, w: 22, h: 34, vx: 0, vy: -JUMP, face: 1 },
     level: curLevel, total: LEVELS[curLevel].len, spawned: 0, passed: 0, bossMade: false, boss: null, bossShots: [], bossCd: 2,
-    bubbles: [], enemies: [], respawn: [], bullets: [], pickups: [], weapon: 'pistol', wTime: 0, parts: [], floats: [], topY: VH - 60, fireCd: 0, maxH: 0, shake: 0,
+    bubbles: [], enemies: [], respawn: [], bullets: [], pickups: [], weapon: 'pistol', wTime: 0, buff: { shield: 0, magnet: 0, jump: 0 }, landY: VH - 60, saved: false, parts: [], floats: [], topY: VH - 60, fireCd: 0, maxH: 0, shake: 0,
   };
   const start = makeBubble(VH - 60, { kind: 'system' });
   S.bubbles.push(start);
@@ -531,18 +569,22 @@ function damage(hit, n) {
   hit.hp -= n; hit.flash = .1;
   if (hit.hp > 0) { haptic('light'); return; }
   hit.dead = true; shatter(hit, hit.kind === 'photo' ? 70 : 46);
-  const pts = hit.boss ? 300 + curLevel * 100 : hit.kind === 'enemy' ? 50 : (hit.kind === 'photo' || hit.kind === 'round') ? 15 : (hit.kind === 'poll' || hit.kind === 'geo') ? 10 : 5;
+  const pts = hit.boss ? 300 + curLevel * 100 : hit.mini ? 15 : hit.kind === 'enemy' ? (hit.armor ? 80 : 50) : (hit.kind === 'photo' || hit.kind === 'round') ? 15 : (hit.kind === 'poll' || hit.kind === 'geo') ? 10 : 5;
   if (hit.boss) setTimeout(levelWon, 900);
   S.score += pts; floatText(hit.x + hit.w / 2, hit.y, '+' + pts, hit.kind === 'enemy' ? C.bad : C.text);
   // на месте сбитого сообщения через пару секунд приходит новое: так лестница не обрывается
   if (hit.kind !== 'enemy') S.respawn.push({ y: hit.y + hit.h, x: hit.x, side: hit.side, h: hit.h, idx: hit.idx, t: 2.2 });
   if (hit.boss) { S.shake = .6; for (let k = 0; k < 4; k++) shatter(hit, 60); }
   if (hit.kind === 'enemy') { S.kills++; S.shake = .25; haptic('heavy'); } else haptic('medium');
+  if (hit.trait === 'split') [-1, 1].forEach(d => S.enemies.push(makeMini(hit, d)));
+  if (hit.trait === 'back' && !hit.returned) {     // «Бывший» возвращается один раз
+    const y = hit.y, src = { ...hit.src, text: hit.src.back };
+    setTimeout(() => { if (!S || !S.running) return; const e2 = makeEnemy(y, src); e2.returned = true; e2.pop = 1; S.enemies.push(e2); }, 3000);
+  }
   // иногда из сбитого выпадает оружие: из «бесячих» чаще
   const chance = hit.kind === 'enemy' ? .55 : (hit.kind === 'photo' || hit.kind === 'round') ? .22 : (hit.kind === 'poll' || hit.kind === 'geo') ? .16 : .1;
   if (Math.random() < chance) {
-    const pool = DROPS.filter(d => d !== S.weapon);
-    S.pickups.push({ type: pick(pool), x: hit.x + hit.w / 2 - 17, y: hit.y, w: 34, h: 34, vy: -160, life: 7 });
+    S.pickups.push({ type: rollDrop(), x: hit.x + hit.w / 2 - 17, y: hit.y, w: 34, h: 34, vy: -160, life: 7 });
   }
   sfx('pop');
 }
@@ -560,9 +602,19 @@ function explode(x, y) {
   }
 }
 
+function takeBonus(t) {
+  if (t === 'life') { S.lives = Math.min(5, S.lives + 1); return; }
+  if (t === 'wipe') {                                 // «Удалить у всех»: чистит экран от врагов и их выстрелов
+    S.shake = .5; S.bossShots = [];
+    for (const e of S.enemies) if (!e.dead && e.y > S.camY - 40 && e.y < S.camY + VH) damage(e, e.boss ? 8 : 99);
+    return;
+  }
+  S.buff[t] = BONUS[t]; if (t === 'jump') S.saved = false;
+}
 // минус жизнь; true — если игра закончилась
 function hurt() {
   const p = S.p;
+  if (S.buff.shield > 0) { S.inv = .5; floatText(p.x + p.w / 2, p.y - 10, L('blocked'), C.cyan); sfx('pickup'); haptic('light'); return false; }
   S.lives--; S.inv = 1.4; S.shake = .35; haptic('heavy'); sfx('hurt');
   floatText(p.x, p.y, L('ouch'), C.bad);
   if (S.lives <= 0) { gameOver(L('killed')); return true; }
@@ -592,13 +644,19 @@ function update(dt) {
     for (const b of S.bubbles) {
       if (b.dead) continue;
       if (prevBottom <= b.y + 2 && p.y + p.h >= b.y && p.x + p.w > b.x + 4 && p.x < b.x + b.w - 4) {
-        p.y = b.y - p.h; p.vy = -JUMP; b.squash = 1; sfx('jump');
+        p.y = b.y - p.h; p.vy = -JUMP; b.squash = 1; sfx('jump'); S.landY = b.y; S.saved = false;
         if (b.kind === 'voice') { p.vy = -JUMP * 1.4; b.play = 1; if (!S.boingTip) { S.boingTip = 1; floatText(p.x + p.w / 2, p.y - 6, L('boing'), C.cyan); } }
         if (b.vanish && !b.read) { b.read = .45; floatText(b.x + b.w / 2, b.y - 4, L('read'), C.blue); }
         break;
       }
     }
   }
+  // «Страховка»: один раз подкидывает, если пролетел мимо сообщений
+  if (S.buff.jump > 0 && !S.saved && p.vy > 0 && p.y + p.h > S.landY + 170) {
+    S.saved = true; p.vy = -JUMP * 1.1; sfx('jump'); haptic('medium');
+    for (let k = 0; k < 10; k++) S.parts.push({ x: p.x + p.w / 2, y: p.y + p.h, vx: rand(-120, 120), vy: rand(20, 160), s: 3, life: .3, col: k % 2 ? C.cyan : '#fff' });
+  }
+  for (const k in S.buff) if (S.buff[k] > 0) S.buff[k] = Math.max(0, S.buff[k] - dt);
   // камера едет только вверх
   const want = p.y - VH * 0.42;
   if (want < S.camY) S.camY += (want - S.camY) * Math.min(1, dt * 8);
@@ -615,6 +673,8 @@ function update(dt) {
     if (w === 'shotgun') [-260, -90, 90, 260].forEach(vx => S.bullets.push({ x: bx, y: by, vx, vy: -1000, life: .35, w, pellet: true }));
     else if (w === 'laser') S.bullets.push({ x: bx, y: by, vx: 0, vy: -1600, life: .5, pierce: true, hitSet: new Set(), laser: true, w });
     else if (w === 'rocket') S.bullets.push({ x: bx - 2, y: by, vx: 0, vy: -650, life: .9, rocket: true, w });
+    else if (w === 'banhammer') S.bullets.push({ x: bx - 6, y: by - 6, vx: 0, vy: -800, life: .6, hammer: true, dmg: 4, heavy: true, w });
+    else if (w === 'mute') S.bullets.push({ x: bx - 1, y: by, vx: 0, vy: -1150, life: .45, mute: true, w });
     else S.bullets.push({ x: bx + (w === 'smg' ? rand(-6, 6) : 0), y: by, vx: 0, vy: -1100, life: .45, w });
     sfx(w === 'rocket' ? 'rocket' : 'shot'); S.shot++;
     // выстрел как событие (REFERENCES.md п.4): вспышка у дула, отдача, циановые искры
@@ -623,7 +683,7 @@ function update(dt) {
   }
   for (let i = S.bullets.length - 1; i >= 0; i--) {
     const u = S.bullets[i]; u.x += (u.vx || 0) * dt; u.y += u.vy * dt; u.life -= dt;
-    const box = { x: u.x, y: u.y, w: u.rocket ? 8 : 4, h: u.laser ? 26 : 12 };
+    const box = { x: u.x, y: u.y, w: u.rocket ? 8 : u.hammer ? 16 : 4, h: u.laser ? 26 : u.hammer ? 16 : 12 };
     if (u.rocket && Math.random() < .7) S.parts.push({ x: u.x + 2, y: u.y + 14, vx: rand(-30, 30), vy: rand(40, 120), s: rand(2, 5), life: .35, col: '#ff9d2e' });
     const targets = S.enemies.filter(e => !e.dead).concat(S.bubbles.filter(b => !b.dead && b.kind !== 'system'));
     const hit = targets.find(t => overlap(box, t) && !(u.hitSet && u.hitSet.has(t)));
@@ -632,7 +692,9 @@ function update(dt) {
         explode(u.x + 4, u.y);
         S.bullets.splice(i, 1); continue;
       }
-      damage(hit, 1);
+      if (u.mute && hit.kind === 'enemy') { hit.frozen = 4; floatText(hit.x + hit.w / 2, hit.y, L('frozen'), C.cyan); }
+      damage(hit, (u.dmg || 1) * (hit.armor && !u.heavy && !u.laser ? .5 : 1));
+      if (u.hammer) { S.shake = Math.max(S.shake, .12); for (let k = 0; k < 8; k++) S.parts.push({ x: u.x + 8, y: u.y, vx: rand(-160, 160), vy: rand(-160, 40), s: 3, life: .25, col: k % 2 ? '#2ef2f2' : '#fff' }); }
       if (u.pierce) u.hitSet.add(hit);
       else { S.bullets.splice(i, 1); continue; }
     }
@@ -665,8 +727,26 @@ function update(dt) {
   S.inv -= dt;
   for (const e of S.enemies) {
     if (e.dead) continue;
+    if (e.frozen > 0) { e.frozen -= dt; if (S.inv <= 0 && overlap(p, e)) { damage(e, 99); p.vy = -JUMP * .8; } continue; }   // замороженного можно растоптать
+    if (e.trait === 'homing') e.vx = Math.sign(p.x - e.x - e.w / 2 + p.w / 2 || 1) * 75;
+    if (e.trait === 'blink' && (e.blinkCd -= dt) <= 0 && e.y > S.camY && e.y < S.camY + VH) {
+      e.blinkCd = rand(2, 3); for (let k = 0; k < 12; k++) S.parts.push({ x: e.x + e.w / 2, y: e.y + e.h / 2, vx: rand(-150, 150), vy: rand(-150, 150), s: 3, life: .25, col: C.cyan });
+      e.x = rand(6, VW - e.w - 6);
+    }
     e.x += e.vx * dt;
-    if (e.x < 6 || e.x + e.w > VW - 6) e.vx *= -1;
+    if (e.x < 6 || e.x + e.w > VW - 6) { e.vx *= -1; e.x = Math.max(6, Math.min(VW - e.w - 6, e.x)); }
+    // ответная стрельба (ответ 14): только с экрана и сверху от героя
+    if (!e.boss && !e.mini && (e.shotCd -= dt) <= 0) {
+      const onScreen = e.y > S.camY + 10 && e.y + e.h < S.camY + VH * .8 && e.y + e.h < p.y - 30;
+      const base = e.trait === 'aim' || e.trait === 'spread' ? 2.2 : 4.2;
+      e.shotCd = base * rand(.8, 1.3) * (1.25 - Math.min(S.spawned / S.total, 1) * .4);
+      if (onScreen) {
+        const sx = e.x + e.w / 2 - 6, sy = e.y + e.h;
+        if (e.trait === 'spread') [-110, 0, 110].forEach(vx => S.bossShots.push({ x: sx, y: sy, w: 12, h: 12, vx, vy: 200, hp: 1 }));
+        else if (e.trait === 'aim') { const ax = p.x + p.w / 2 - sx, ay = p.y - sy, k = 230 / Math.hypot(ax, ay); S.bossShots.push({ x: sx, y: sy, w: 12, h: 12, vx: ax * k, vy: Math.max(150, ay * k), hp: 1 }); }
+        else S.bossShots.push({ x: sx, y: sy, w: 12, h: 12, vx: 0, vy: 190, hp: 1 });
+      }
+    }
     if (e.boss) { e.x = Math.max(6, Math.min(VW - e.w - 6, e.x)); }
     if (S.inv <= 0 && overlap(p, e)) {
       if (!e.boss) { shatter(e, 30); e.dead = true; }
@@ -678,9 +758,14 @@ function update(dt) {
   for (let i = S.pickups.length - 1; i >= 0; i--) {
     const k = S.pickups[i];
     k.vy = Math.min(k.vy + 500 * dt, 90); k.y += k.vy * dt; k.life -= dt;
+    if (S.buff.magnet > 0) {                          // магнит тянет всё, что выпало
+      const dx = p.x + p.w / 2 - (k.x + 17), dy = p.y + p.h / 2 - (k.y + 17), d = Math.hypot(dx, dy) || 1;
+      if (d < 260) { k.x += dx / d * 420 * dt; k.y += dy / d * 420 * dt; k.vy = 0; }
+    }
     if (overlap(p, k)) {
-      setWeapon(k.type); S.pickups.splice(i, 1);
-      floatText(p.x + p.w / 2, p.y - 10, WEAPONS[k.type].name + '!', C.outBubble);
+      S.pickups.splice(i, 1);
+      if (isBonus(k.type)) takeBonus(k.type); else setWeapon(k.type);
+      floatText(p.x + p.w / 2, p.y - 10, (isBonus(k.type) ? L('bonuses')[k.type] : L('weapons')[k.type]) + '!', C.outBubble);
       haptic('medium'); sfx('pickup'); continue;
     }
     if (k.life <= 0 || k.y > S.camY + VH + 40) S.pickups.splice(i, 1);
@@ -1039,10 +1124,15 @@ function draw() {
   for (const e of S.enemies) if (!e.dead) {
     if (e.boss) { ctx.save(); ctx.shadowColor = C.bad; ctx.shadowBlur = 14; ctx.strokeStyle = C.bad; ctx.lineWidth = 3; rr(e.x - 3, e.y - 3, e.w + 6, e.h + 6, 14); ctx.stroke(); ctx.restore(); }
     drawBubble(e);
+    if (e.frozen > 0) {                              // мьют: синяя корка и значок
+      ctx.fillStyle = 'rgba(46,242,242,.28)'; rr(e.x, e.y, e.w, e.h, 12); ctx.fill();
+      ctx.strokeStyle = C.cyan; ctx.lineWidth = 2; ctx.stroke();
+      ctx.font = '16px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🔇', e.x + e.w - 14, e.y + 14);
+    }
   }
   for (const q of S.bossShots) {
     ctx.fillStyle = C.bad; rr(q.x, q.y, q.w, q.h, 5); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.font = '900 11px -apple-system, Segoe UI, Roboto, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', q.x + 7, q.y + 7.5);
+    ctx.fillStyle = '#fff'; ctx.font = '900 11px -apple-system, Segoe UI, Roboto, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', q.x + q.w / 2, q.y + q.h / 2 + .5);
   }
   for (const u of S.bullets) {
     if (u.laser) {
@@ -1056,6 +1146,16 @@ function draw() {
       ctx.fillStyle = '#252b32'; ctx.fillRect(u.x + 2, u.y + 1, 4, 13);
       ctx.fillStyle = '#f2f2f2'; ctx.fillRect(u.x + 3, u.y + 2, 2, 9);
       ctx.fillStyle = '#c8961e'; ctx.fillRect(u.x + 3, u.y + 5, 2, 2);
+    } else if (u.hammer) {                           // бан-хаммер: пиксельный молот крутится
+      ctx.save(); ctx.translate(u.x + 8, u.y + 8); ctx.rotate(S.t * 18);
+      ctx.fillStyle = '#101216'; ctx.fillRect(-9, -6, 18, 8); ctx.fillRect(-2, -2, 4, 11);
+      ctx.fillStyle = '#f2f2f2'; ctx.fillRect(-8, -5, 16, 6); ctx.fillStyle = '#a81818'; ctx.fillRect(-8, -3, 16, 2);
+      ctx.fillStyle = '#2ef2f2'; ctx.fillRect(-9, -5, 1, 6); ctx.fillRect(8, -5, 1, 6);
+      ctx.fillStyle = '#b8b8b8'; ctx.fillRect(-1, 1, 2, 7);
+      ctx.restore();
+    } else if (u.mute) {
+      ctx.fillStyle = 'rgba(46,242,242,.3)'; ctx.fillRect(u.x - 3, u.y - 3, 10, 14);
+      ctx.fillStyle = '#2ef2f2'; ctx.fillRect(u.x, u.y, 4, 8); ctx.fillStyle = '#ffffff'; ctx.fillRect(u.x + 1, u.y + 1, 2, 3);
     } else if (u.pellet) {
       ctx.fillStyle = 'rgba(46,242,242,.8)'; ctx.fillRect(u.x + 1, u.y + 5, 2, 8);
       ctx.fillStyle = '#ffffff'; ctx.fillRect(u.x, u.y, 4, 5);
@@ -1072,14 +1172,23 @@ function draw() {
     ctx.globalAlpha = k.life < 1.5 && Math.floor(k.life * 8) % 2 ? .35 : 1;
     if (ready(IMG['pickup-ring'])) ctx.drawImage(IMG['pickup-ring'], k.x - 3, k.y - 3 + bob, 40, 40);
     else { ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(k.x + 17, k.y + 17 + bob, 18, 0, 7); ctx.fill(); }
-    const pickupIcon = IMG[`weapon-${k.type}`];
-    if (ready(pickupIcon)) ctx.drawImage(pickupIcon, k.x + 1, k.y + 1 + bob, 32, 32);
-    else { ctx.font = '20px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(WEAPONS[k.type].icon, k.x + 17, k.y + 18 + bob); }
+    const pickupIcon = iconOf(k.type), sz = k.type === 'life' ? 24 : 32, o = (34 - sz) / 2;
+    if (ready(pickupIcon)) ctx.drawImage(pickupIcon, k.x + o, k.y + o + bob, sz, sz);
+    else { ctx.font = '20px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(isBonus(k.type) ? '★' : WEAPONS[k.type].icon, k.x + 17, k.y + 18 + bob); }
     ctx.globalAlpha = 1;
   }
   for (const q of S.parts) { ctx.globalAlpha = Math.min(1, q.life * 2); ctx.fillStyle = q.col; ctx.fillRect(q.x, q.y, q.s, q.s); }
   ctx.globalAlpha = 1;
   drawPlayer(S.p);
+  if (S.buff.shield > 0) {                             // щит: пиксельное кольцо, мигает в конце
+    const p = S.p, blink = S.buff.shield < 1.5 && Math.floor(S.t * 10) % 2;
+    if (!blink) {
+      const cx = Math.round(p.x + p.w / 2), cy = Math.round(p.y + p.h / 2 - 6), R = 34;
+      ctx.fillStyle = 'rgba(46,242,242,.12)'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
+      ctx.fillStyle = C.cyan;
+      for (let a = 0; a < 6.28; a += .2) ctx.fillRect(Math.round(cx + Math.cos(a + S.t * 2) * R) - 1, Math.round(cy + Math.sin(a + S.t * 2) * R) - 1, 3, 3);
+    }
+  }
   ctx.font = '800 16px -apple-system, Segoe UI, Roboto, sans-serif'; ctx.textAlign = 'center';
   ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineJoin = 'round';   // белый текст с тёмной обводкой (critic #5)
   for (const f of S.floats) { ctx.globalAlpha = Math.min(1, f.life * 2); ctx.strokeText(f.text, f.x, f.y); ctx.fillStyle = f.col === C.bad ? '#ff8a8d' : '#fff'; ctx.fillText(f.text, f.x, f.y); }
@@ -1089,7 +1198,7 @@ function draw() {
 }
 
 // ================= Цикл и экраны =================
-const weaponEl = document.getElementById('weapon');
+const weaponEl = document.getElementById('weapon'), buffsEl = document.getElementById('buffs');
 const progTitle = document.getElementById('progTitle'), progFill = document.querySelector('#progBar i');
 const scoreEl = document.getElementById('score'), livesEl = document.getElementById('lives');
 let last = performance.now();
@@ -1101,13 +1210,19 @@ function loop(t) {
     scoreEl.textContent = S.score;
     progTitle.textContent = `${LEVELS[S.level].ava} ${lvT(S.level).title} · ${Math.min(S.passed, S.total)}/${S.total}`;
     progFill.style.width = (100 * Math.min(1, S.passed / S.total)) + '%';
+    const buffs = Object.keys(S.buff).filter(k => S.buff[k] > 0);
     const weaponStatus = S.weapon !== 'pistol' ? `${S.weapon}:${Math.ceil(S.wTime)}:${LANG}` : '';
     if (weaponEl.dataset.status !== weaponStatus) {
       weaponEl.dataset.status = weaponStatus;
       weaponEl.innerHTML = weaponStatus ? `<img src="assets/weapon-${S.weapon}.png" alt=""><span>${L('weapons')[S.weapon]} ${Math.ceil(S.wTime)}${L('sec')}</span>` : '';
     }
+    const buffStatus = buffs.map(k => k + Math.ceil(S.buff[k])).join();
+    if (buffsEl.dataset.status !== buffStatus) {
+      buffsEl.dataset.status = buffStatus;
+      buffsEl.innerHTML = buffs.map(k => `<span><img src="assets/bonus-${k}.png" alt="">${Math.ceil(S.buff[k])}</span>`).join('');
+    }
     const lv = Math.max(0, S.lives);
-    if (livesEl.dataset.n != lv) { livesEl.dataset.n = lv; livesEl.innerHTML = '<img src="assets/heart-full.png" alt="">'.repeat(lv) + '<img src="assets/heart-empty.png" alt="">'.repeat(3 - lv); }
+    if (livesEl.dataset.n != lv) { livesEl.dataset.n = lv; livesEl.classList.toggle('many', lv > 3); livesEl.innerHTML = '<img src="assets/heart-full.png" alt="">'.repeat(lv) + '<img src="assets/heart-empty.png" alt="">'.repeat(Math.max(0, 3 - lv)); }
   }
   requestAnimationFrame(loop);
 }
