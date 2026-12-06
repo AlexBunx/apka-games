@@ -234,11 +234,12 @@ const ready = im => im && im.complete && im.naturalWidth > 0;
 // герой с неоновым ореолом рисуется один раз в отдельный холст (shadowBlur в каждом кадре тормозит)
 let heroGlow = null;
 function makeHeroGlow() {
-  const k = 3, pad = 4, c = document.createElement('canvas'); c.width = 4 * (22 + 2 * pad) * k; c.height = (34 + 2 * pad) * k;
+  // рисуем кадры 1:1 (44×68) с ореолом, на экран выводим крупнее хитбокса (HERO_W×HERO_H)
+  const k = 1, pad = 6, c = document.createElement('canvas'); c.width = 4 * (44 + 2 * pad); c.height = 68 + 2 * pad;
   const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
   for (let f = 0; f < 4; f++) {
-    g.save(); g.shadowColor = 'rgba(46,242,242,.6)'; g.shadowBlur = 6 * k;
-    g.drawImage(IMG.hero, f * 44, 0, 44, 68, (f * (22 + 2 * pad) + pad) * k, pad * k, 22 * k, 34 * k); g.restore();
+    g.save(); g.shadowColor = 'rgba(46,242,242,.55)'; g.shadowBlur = 5;
+    g.drawImage(IMG.hero, f * 44, 0, 44, 68, f * (44 + 2 * pad) + pad, pad, 44, 68); g.restore();
   }
   return { c, k, pad };
 }
@@ -773,20 +774,33 @@ function drawBubble(b) {
     ctx.stroke();
   }
 }
+// герой на экране крупнее хитбокса 22×34, чтобы читалось лицо (HERO_CRITIC п.8); ноги на месте хитбокса
+const HERO_H = 50, HERO_W = HERO_H * 44 / 68;
+const HAND = [[38, 42], [41, 37], [41, 36]];   // правая кисть в кадрах 0–2, пиксели спрайта
+// пиксельный бластер в стиле референса: белый корпус, красная полоса, циановый огонёк, тёмный контур
+function drawBlaster(x, y) {
+  const px = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + a, y + b, w, h); };
+  px('#101216', -1, -13, 5, 15); px('#f2f2f2', 0, -12, 3, 13); px('#b8b8b8', 0, -2, 3, 3);
+  px('#a81818', 0, -9, 1, 6); px('#2ef2f2', 1, -12, 1, 2); px('#c8961e', 2, -5, 1, 1);
+}
 function drawPlayer(p) {
   if (S.inv > 0 && Math.floor(S.inv * 12) % 2) return;
   if (ready(IMG.hero)) {
-    // кадры 44×68: 0 стоит, 1 прыжок вверх, 2 падение, 3 выстрел
-    const f = S.fireFrame > 0 ? 3 : p.vy < -250 ? 1 : p.vy > 250 ? 2 : 0;
+    // кадры 44×68: 0 стоит, 1 прыжок вверх, 2 падение (кадр 3 GPT бьёт рукой вбок, вверх не стреляет —
+    // при выстреле оставляем текущую позу и даём герою в руку пиксельный бластер дулом вверх)
+    const f = p.vy < -250 ? 1 : p.vy > 250 ? 2 : 0;
     const kick = S.recoil > 0 ? 3 * S.recoil / .09 : 0;   // отдача вниз на 2–3 px
     if (!heroGlow) heroGlow = makeHeroGlow();
-    const { c: hc, k: hk, pad } = heroGlow, fw = 22 + 2 * pad;
+    const { c: hc, pad } = heroGlow, sc = HERO_H / 68;   // экранных px на пиксель спрайта
     ctx.save(); ctx.imageSmoothingEnabled = false;
-    ctx.translate(p.x + p.w / 2, p.y + kick); ctx.scale(p.face < 0 ? -1 : 1, 1);
-    ctx.drawImage(hc, f * fw * hk, 0, fw * hk, (34 + 2 * pad) * hk, -p.w / 2 - pad, -pad, fw, 34 + 2 * pad);
+    ctx.translate(p.x + p.w / 2, p.y + p.h + kick); ctx.scale((p.face < 0 ? -1 : 1) * sc, sc);   // начало — ноги героя
+    ctx.drawImage(hc, f * (44 + 2 * pad), 0, 44 + 2 * pad, 68 + 2 * pad, -22 - pad, -68 - pad, 44 + 2 * pad, 68 + 2 * pad);
+    const [hx, hy] = HAND[f];
+    if (S.fireFrame > 0) drawBlaster(hx - 22, hy - 68);
     ctx.restore();
-    if (S.muzzle > 0) {                                    // вспышка у дула
-      const mx = p.x + p.w / 2 + (S.fireFrame > 0 ? 6 * p.face : 0), my = p.y - 2 + kick, k = S.muzzle / .07;
+    if (S.muzzle > 0) {                                    // вспышка у дула бластера
+      const k = S.muzzle / .07;
+      const mx = p.x + p.w / 2 + (HAND[f][0] - 22 + 1.5) * sc * (p.face < 0 ? -1 : 1), my = p.y + p.h + kick + (HAND[f][1] - 68 - 12) * sc;
       ctx.save(); ctx.globalAlpha = k;
       ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(mx, my, 5 + 3 * k, 0, 7); ctx.fill();
       ctx.strokeStyle = '#2ef2f2'; ctx.lineWidth = 2; ctx.beginPath();

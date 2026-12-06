@@ -39,11 +39,20 @@ small = Image.new('RGB', (W, 120), '#6b7074'); d = ImageDraw.Draw(small)
 for k, bg in enumerate(['#6b7074', '#5f676c', '#2a3038', '#161b21']):
     d.rectangle((k * 200, 0, k * 200 + 199, 119), fill=bg)
     for i, f in enumerate(frames):
-        s = f.resize((22, 34), Image.NEAREST); small.paste(s, (k * 200 + 15 + i * 45, 40), s)
+        s = f.resize((32, 50), Image.NEAREST); small.paste(s, (k * 200 + 10 + i * 46, 35), s)   # как в игре: 32×50
 
-sheet = Image.new('RGB', (W, row_h + big.height + small.height + 60), '#111')
+# кадры героя из настоящей игры (critic/playtest.js кладёт hero-ingame-*.png), ×3
+shots = sorted(glob.glob(os.path.join(out, 'hero-ingame-*.png')))[:8]
+game = Image.new('RGB', (W, 84 * 3 + 20), '#111'); x = 10
+for f in shots:
+    g = Image.open(f).convert('RGB'); g = g.resize((g.width // 2 * 3, g.height // 2 * 3), Image.NEAREST)  # скриншоты @2x
+    if x + g.width > W: break
+    game.paste(g, (x, 10)); x += g.width + 10
+sheet = Image.new('RGB', (W, row_h + big.height + small.height + game.height + 80), '#111')
 dr = ImageDraw.Draw(sheet)
 dr.text((10, 2), 'REFERENCE PHOTOS', fill='#ccc'); sheet.paste(ref_row, (0, 14))
 dr.text((10, row_h + 18), 'SPRITE x6 + FACE x12', fill='#ccc'); sheet.paste(big, (0, row_h + 30))
-dr.text((10, row_h + big.height + 34), 'IN-GAME SIZE 22x34 ON GAME BACKGROUNDS', fill='#ccc'); sheet.paste(small, (0, row_h + big.height + 46))
+dr.text((10, row_h + big.height + 34), 'IN-GAME SIZE 32x50 ON GAME BACKGROUNDS', fill='#ccc'); sheet.paste(small, (0, row_h + big.height + 46))
+y0 = row_h + big.height + small.height + 50
+dr.text((10, y0), f'IN-GAME SCREENSHOTS x1.5 ({len(shots)})', fill='#ccc'); sheet.paste(game, (0, y0 + 12))
 p = os.path.join(out, 'hero-compare.png'); sheet.save(p); print(p, f'refs={len(refs)}')

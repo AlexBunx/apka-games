@@ -91,6 +91,12 @@ const AUDIT = (JUMP) => {
       await page.waitForTimeout(5000);
       audits.push(await page.evaluate(AUDIT, JUMP_LIMIT));
       if (s === 5) await page.screenshot({ path: path.join(OUT, `${tag}-2-play.png`) });
+      // кадр героя из самой игры для критика героя (HERO_CRITIC п.8)
+      if (s === 5 || s === 15) {
+        const hb = await page.evaluate(() => ({ x: S.p.x, y: S.p.y - S.camY, w: S.p.w, h: S.p.h }));
+        const clip = { x: Math.max(0, hb.x - 26), y: Math.max(0, hb.y - 36), width: 74, height: 84 };
+        if (clip.y + clip.height < vp.height && clip.x + clip.width < vp.width) await page.screenshot({ path: path.join(OUT, `hero-ingame-${tag}-${s}.png`), clip });
+      }
       const st = await page.evaluate(() => ({ running: S.running, paused: !!S.paused, won: !document.getElementById('win').classList.contains('hidden'), why: document.getElementById('overWhy').textContent, level: S.level }));
       if (st.won) { wins.push(st.level); await page.screenshot({ path: path.join(OUT, `${tag}-3-win.png`) }); await page.click('#next'); }
       else if (!st.running) { deaths.push(st.why); await page.screenshot({ path: path.join(OUT, `${tag}-3-over.png`) }); await page.click('#again'); }
