@@ -238,6 +238,7 @@
     <h1 data-i="settings"></h1>
     <div class="opts">
       <label><span data-i="sound"></span><input type="checkbox" id="optSound"></label>
+      <label><span data-i="music"></span><input type="checkbox" id="optMusic"></label>
       <label><span data-i="vibro"></span><input type="checkbox" id="optVibro"></label>
       <label><span data-i="lang"></span>
         <select id="optLang"><option value="auto" data-i="auto"></option><option value="ru">Русский</option><option value="en">English</option></select></label>
@@ -253,7 +254,7 @@ const inTg = !!(tg && tg.initData);
 if (tg) { tg.ready(); tg.expand(); try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {} }
 // ---------- настройки (GAME_DESIGN: ответ 33) ----------
 const SET_KEY = 'vverh_settings';
-const SET = Object.assign({ sound: true, vibro: true, lang: 'auto' }, JSON.parse(localStorage.getItem(SET_KEY) || '{}'));
+const SET = Object.assign({ sound: true, music: true, vibro: true, lang: 'auto' }, JSON.parse(localStorage.getItem(SET_KEY) || '{}'));
 function saveSettings() {
   const v = JSON.stringify(SET); localStorage.setItem(SET_KEY, v);
   try { if (tg && tg.CloudStorage && tg.isVersionAtLeast('6.9')) tg.CloudStorage.setItem(SET_KEY, v); } catch (e) {}
@@ -269,7 +270,7 @@ const TXT = {
   ru: { title: 'Вверх по чату', intro: 'Переписка разрослась на 3000 сообщений. Прыгай по ним наверх и расстреливай всё, что бесит.',
     how1: 'веди пальцем, чтобы бежать', how2: 'стреляй по сообщениям и фото', how3: 'красные сообщения кусаются и стреляют, у каждого свой характер',
     how4: 'сбитое сообщение больше не держит', how5: 'подбирай оружие и бонусы: щит, магнит, страховку, «удалить у всех», +жизнь', how6: 'голосовые подкидывают выше, пунктирные исчезают после прочтения, пересланные ездят', play: 'Поехали', again: 'Ещё раз',
-    share: 'Похвастаться', settings: 'Настройки', paused: 'Пауза', resume: 'Продолжить', menu: 'В меню', sound: 'Звук',
+    share: 'Похвастаться', settings: 'Настройки', paused: 'Пауза', resume: 'Продолжить', menu: 'В меню', sound: 'Звуки', music: 'Музыка',
     vibro: 'Вибрация', lang: 'Язык', auto: 'Авто', ok: 'Готово', hint: 'Веди пальцем влево-вправо · жми огонь',
     best: 'Рекорд', fell: 'Улетел вниз', killed: 'Тебя добили сообщения', stats: (h, k) => `Высота ${h} · сбито бесячих: ${k}`,
     brag: (h, s) => `Я пролез на ${h} сообщений вверх и набрал ${s} очков 💬🔫 Обгонишь?`, typing: 'печатает', ouch: 'ай!',
@@ -282,7 +283,7 @@ const TXT = {
   en: { title: 'Chat Climber', intro: 'The chat has grown to 3000 messages. Jump up them and shoot down everything that annoys you.',
     how1: 'slide your finger to run', how2: 'shoot messages and photos', how3: 'red messages bite and shoot back, each has its own trick',
     how4: 'a shot message no longer holds you', how5: 'grab weapons and bonuses: shield, magnet, safety jump, delete for all, +life', how6: 'voice messages bounce you higher, dashed ones vanish once read, forwarded ones slide', play: 'Play', again: 'Again',
-    share: 'Brag', settings: 'Settings', paused: 'Paused', resume: 'Resume', menu: 'Menu', sound: 'Sound',
+    share: 'Brag', settings: 'Settings', paused: 'Paused', resume: 'Resume', menu: 'Menu', sound: 'Sound effects', music: 'Music',
     vibro: 'Vibration', lang: 'Language', auto: 'Auto', ok: 'Done', hint: 'Slide left-right · hold fire',
     best: 'Best', fell: 'You fell down', killed: 'The messages got you', stats: (h, k) => `Height ${h} · annoying ones shot: ${k}`,
     brag: (h, s) => `I climbed ${h} messages up and scored ${s} 💬🔫 Can you beat me?`, typing: 'typing', ouch: 'ouch!',
@@ -513,7 +514,7 @@ const AV = 40;
 function makeFinale() {
   const f = makeBubble(0, { kind: 'system', text: L('chatEnd') });
   f.w = VW - 40; f.x = 20; f.h = 34; f.y = S.topY - 120 - f.h; f.final = true;
-  S.bubbles.push(f); S.topY = f.y; S.bossMade = true; S.finalY = f.y;
+  S.bubbles.push(f); S.topY = f.y; S.bossMade = true; S.finalY = f.y; sfx('bossIn');
   const lv = LEVELS[curLevel], t = lvT();
   ctx.font = '700 16px -apple-system, Segoe UI, Roboto, sans-serif';
   const w = Math.min(Math.max(ctx.measureText(t.boss.text).width + 30, 220), VW - 20);
@@ -629,11 +630,11 @@ function nextToast() {
   const t = toastQ.shift(), el = $('toast'); if (!t) { toastOn = false; return; }
   toastOn = true; el.querySelector('img').src = `assets/${t.img}.png`; el.querySelector('small').textContent = t.small;
   el.querySelector('b').textContent = t.title; el.querySelector('em').textContent = t.reward ? `+${t.reward}⭐` : '';
-  el.classList.add('show'); sfx('pickup'); haptic('medium');
+  el.classList.add('show'); sfx('ach'); haptic('medium');
   setTimeout(() => { el.classList.remove('show'); setTimeout(nextToast, 300); }, 2300);
 }
 function grant(n) { PRO.stars += n; PRO.earned += n; if (S) S.starsRun = (S.starsRun || 0) + n; }
-function addStars(n, x, y) { grant(n); if (x != null) floatText(x, y, `+${n}⭐`, '#ffd23f'); check(); savePro(); }
+function addStars(n, x, y) { grant(n); sfx('star'); if (x != null) floatText(x, y, `+${n}⭐`, '#ffd23f'); check(); savePro(); }
 // событие статистики: двигает достижения и задания
 function ev(k, n = 1) {
   PRO.st[k] = (PRO.st[k] || 0) + n;
@@ -738,22 +739,141 @@ function showHint() { const h = document.getElementById('hint'); h.style.opacity
 function hideHint() { clearTimeout(hintTimer); document.getElementById('hint').style.opacity = 0; }
 
 // ================= Звук =================
-let ac;
-function sfx(type) {
-  if (!SET.sound) return;
+// ================= Звук (этап 6): 8-бит из кода, без чужих сэмплов =================
+// Всё синтезируется Web Audio: пульс-волны (12,5/25/50 %), треугольник для баса, шум для барабанов и взрывов.
+let ac, master, sfxBus, musBus, noiseBuf, pulse = {};
+function audioInit() {
+  if (ac) return ac;
   try {
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
-    if (type === 'shot') { o.type = 'square'; o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(220, t + .06); g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.001, t + .07); }
-    if (type === 'jump') { o.type = 'sine'; o.frequency.setValueAtTime(300, t); o.frequency.exponentialRampToValueAtTime(620, t + .1); g.gain.setValueAtTime(.06, t); g.gain.exponentialRampToValueAtTime(.001, t + .12); }
-    if (type === 'pop') { o.type = 'triangle'; o.frequency.setValueAtTime(500, t); o.frequency.exponentialRampToValueAtTime(80, t + .18); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .2); }
-    if (type === 'rocket') { o.type = 'sawtooth'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(420, t + .2); g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.001, t + .22); }
-    if (type === 'boom') { o.type = 'sawtooth'; o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(30, t + .35); g.gain.setValueAtTime(.2, t); g.gain.exponentialRampToValueAtTime(.001, t + .35); }
-    if (type === 'pickup') { o.type = 'sine'; o.frequency.setValueAtTime(520, t); o.frequency.setValueAtTime(780, t + .07); o.frequency.setValueAtTime(1040, t + .14); g.gain.setValueAtTime(.08, t); g.gain.exponentialRampToValueAtTime(.001, t + .25); }
-    if (type === 'hurt') { o.type = 'sawtooth'; o.frequency.setValueAtTime(200, t); o.frequency.exponentialRampToValueAtTime(60, t + .3); g.gain.setValueAtTime(.1, t); g.gain.exponentialRampToValueAtTime(.001, t + .3); }
-    o.connect(g).connect(ac.destination); o.start(); o.stop(t + .35);
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = .9;
+    const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+    master.connect(comp).connect(ac.destination);
+    sfxBus = ac.createGain(); musBus = ac.createGain(); sfxBus.connect(master); musBus.connect(master);
+    applyVolumes();
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    for (const duty of [.125, .25, .5]) {               // пульс-волна заданной скважности (ряд Фурье)
+      const n = 32, re = new Float32Array(n), im = new Float32Array(n);
+      for (let k = 1; k < n; k++) im[k] = 2 / (k * Math.PI) * Math.sin(k * Math.PI * duty);
+      pulse[duty] = ac.createPeriodicWave(re, im);
+    }
+  } catch (e) { ac = null; }
+  return ac;
+}
+function applyVolumes() {
+  if (!ac) return;
+  sfxBus.gain.setTargetAtTime(SET.sound ? 1 : 0, ac.currentTime, .02);
+  musBus.gain.setTargetAtTime(SET.music ? .55 : 0, ac.currentTime, .05);
+}
+// браузеры дают звук только после касания: будим аудио при первом же нажатии
+addEventListener('pointerdown', () => { audioInit(); if (ac && ac.state === 'suspended') ac.resume(); }, { capture: true });
+const NOTE = { C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 };
+const hz = s => { const m = /^([A-G])(#|b)?(\d)$/.exec(s); return 440 * 2 ** ((NOTE[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (m[3] - 4) * 12) / 12); };
+// один тон: wave = 'tri' | 'sine' | 'saw' | 0.125/0.25/0.5 (пульс); f2 — скольжение частоты к концу
+function tone(dest, wave, f, t, dur, vol, f2, attack = .004) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  if (typeof wave === 'number') o.setPeriodicWave(pulse[wave]); else o.type = { tri: 'triangle', sine: 'sine', saw: 'sawtooth', sq: 'square' }[wave];
+  o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + attack);
+  g.gain.exponentialRampToValueAtTime(.0008, t + dur);
+  o.connect(g).connect(dest); o.start(t); o.stop(t + dur + .02);
+}
+function noise(dest, t, dur, vol, hp = 800, lp = 12000, f2) {
+  const s = ac.createBufferSource(), h = ac.createBiquadFilter(), l = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = noiseBuf; h.type = 'highpass'; h.frequency.value = hp; l.type = 'lowpass'; l.frequency.setValueAtTime(lp, t);
+  if (f2) l.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
+  s.connect(h).connect(l).connect(g).connect(dest); s.start(t, Math.random() * .5); s.stop(t + dur + .02);
+}
+const arp = (dest, wave, notes, t, step, vol, dur) => notes.forEach((n, i) => tone(dest, wave, hz(n), t + i * step, dur || step * 1.6, vol));
+// эффекты; у частых (выстрелы, попадания) — ограничение, чтобы автомат не превращался в кашу
+const SFX_GAP = { shot: .045, w_smg: .05, hit: .04, eshot: .12, pop: .03, star: .05, boing: .08 };
+const sfxLast = {};
+function sfx(type) {
+  if (!SET.sound || !audioInit() || ac.state !== 'running') return;
+  const t = ac.currentTime + .005, D = sfxBus;
+  const key = type === 'shot' ? 'w_pistol' : type;
+  if (SFX_GAP[key] && t - (sfxLast[key] || 0) < SFX_GAP[key]) return;
+  sfxLast[key] = t;
+  try {
+    switch (key) {
+      case 'w_pistol': tone(D, .25, 1250, t, .07, .11, 320); noise(D, t, .03, .05, 2500); break;
+      case 'w_shotgun': noise(D, t, .22, .3, 200, 5000, 400); tone(D, .5, 180, t, .14, .16, 60); break;
+      case 'w_smg': tone(D, .125, 1500, t, .045, .08, 500); noise(D, t, .02, .04, 3000); break;
+      case 'w_laser': tone(D, 'saw', 2200, t, .14, .07, 300); tone(D, .125, 1800, t, .12, .05, 900); break;
+      case 'w_rocket': noise(D, t, .35, .12, 300, 1500, 6000); tone(D, 'saw', 110, t, .28, .07, 330); break;
+      case 'w_banhammer': tone(D, 'tri', 160, t, .2, .3, 45); noise(D, t, .1, .12, 100, 1800); break;
+      case 'w_mute': tone(D, .5, 700, t, .18, .07, 140); tone(D, 'sine', 1400, t + .02, .12, .04, 300); break;
+      case 'hit': tone(D, .5, 330, t, .05, .07, 200); break;
+      case 'pop': tone(D, .25, 620, t, .12, .1, 110); noise(D, t, .08, .05, 1500); break;
+      case 'kill': tone(D, .25, 880, t, .07, .1); tone(D, .25, 440, t + .06, .16, .11, 120); noise(D, t, .18, .14, 400, 4000, 500); break;
+      case 'boom': noise(D, t, .6, .45, 40, 3000, 120); tone(D, 'tri', 120, t, .45, .35, 30); break;
+      case 'jump': tone(D, .5, 260, t, .1, .06, 560); break;
+      case 'boing': tone(D, 'tri', 180, t, .32, .2, 720); tone(D, .25, 360, t, .25, .05, 1440); break;
+      case 'star': tone(D, .25, hz('B5'), t, .06, .09); tone(D, .25, hz('E6'), t + .06, .2, .09); break;
+      case 'pickup': arp(D, .25, ['C5', 'E5', 'G5', 'C6'], t, .045, .1); break;
+      case 'bonus': arp(D, .125, ['G4', 'C5', 'E5', 'G5', 'E6'], t, .04, .09); break;
+      case 'life': arp(D, .5, ['C5', 'G5', 'C6', 'E6', 'G6'], t, .06, .08); break;
+      case 'shield': tone(D, 'sine', 900, t, .2, .12, 1800); tone(D, .125, 450, t, .15, .05); break;
+      case 'freeze': tone(D, 'sine', 1800, t, .25, .07, 600); tone(D, .125, 2400, t + .05, .2, .03, 1200); break;
+      case 'read': tone(D, 'sine', 1300, t, .06, .05); tone(D, 'sine', 1700, t + .05, .08, .05); break;
+      case 'hurt': tone(D, .5, 420, t, .28, .18, 70); noise(D, t, .2, .12, 200, 2500); break;
+      case 'eshot': tone(D, .25, 520, t, .09, .035, 900); break;
+      case 'bossIn': [0, .22, .44].forEach(d => { tone(D, .5, 220, t + d, .16, .1, 440); tone(D, 'tri', 110, t + d, .18, .2); }); break;
+      case 'bossDie': noise(D, t, 1.2, .5, 30, 4000, 80); arp(D, .25, ['E5', 'C5', 'A4', 'E4', 'C4', 'A3'], t, .09, .12); break;
+      case 'win': arp(D, .25, ['C5', 'E5', 'G5', 'C6'], t, .1, .12, .12); tone(D, .25, hz('E6'), t + .42, .5, .11); tone(D, 'tri', hz('C3'), t, .9, .2); tone(D, .125, hz('G5'), t + .42, .5, .06); break;
+      case 'over': arp(D, .5, ['A4', 'G#4', 'G4'], t, .2, .1, .22); tone(D, .5, hz('F#4'), t + .6, .7, .1, hz('D4')); tone(D, 'tri', hz('A2'), t, 1.2, .18, hz('D2')); break;
+      case 'ach': arp(D, .25, ['G5', 'B5', 'D6', 'G6'], t, .07, .1, .1); tone(D, .125, hz('D7'), t + .28, .3, .05); break;
+      case 'gift': arp(D, .25, ['C5', 'E5', 'G5', 'C6', 'E6', 'G6'], t, .06, .1, .1); noise(D, t, .3, .06, 4000); break;
+      case 'buy': tone(D, .25, hz('E6'), t, .05, .09); tone(D, .25, hz('A6'), t + .05, .14, .09); break;
+      case 'deny': tone(D, .5, 160, t, .14, .1); break;
+      case 'ui': tone(D, .25, 1000, t, .03, .05); break;
+      case 'revive': arp(D, .25, ['C4', 'G4', 'C5', 'E5', 'G5', 'C6'], t, .05, .1, .12); tone(D, 'sine', 300, t, .5, .1, 1200); break;
+    }
   } catch (e) {}
 }
+// ---------- музыка: свой чиптюн, три темы ----------
+// такт = 16 шагов; в мелодии «.» — пауза, «-» — тянуть предыдущую ноту
+const TRACKS = {
+  menu: { bpm: 92, chords: [['C3', 'E4', 'G4', 'B4'], ['A2', 'C4', 'E4', 'G4'], ['F2', 'A3', 'C4', 'E4'], ['G2', 'B3', 'D4', 'F4']],
+    lead: ['E5 - - . G5 - . . B5 - A5 - G5 - . .', 'E5 - - . C5 - . . D5 - E5 - - - . .', 'F5 - - . A5 - . . C6 - B5 - A5 - . .', 'G5 - - - - - . . D5 - - . F5 - . .'],
+    leadWave: .25, leadVol: .09, arpEvery: 2, arpVol: .055, bass: [0, 8], bassVol: .26, kick: [0], snare: [], hat: [4, 12] },
+  game: { bpm: 138, chords: [['A2', 'A3', 'C4', 'E4'], ['F2', 'F3', 'A3', 'C4'], ['C3', 'C4', 'E4', 'G4'], ['G2', 'G3', 'B3', 'D4']],
+    lead: ['A4 . C5 . E5 - D5 C5 . A4 - . G4 A4 - .', 'C5 . A4 . F4 - . A4 C5 - D5 - C5 - A4 .', 'E5 - . E5 D5 . C5 . G5 - - . E5 - D5 .', 'D5 - B4 - G4 - . . B4 . D5 . G5 - F5 -',
+           'A5 - . G5 E5 - . C5 E5 - D5 C5 . A4 . .', 'F5 - . E5 C5 - . A4 C5 - D5 - C5 . A4 .', 'G5 - E5 - C5 - E5 - G5 - A5 G5 E5 - C5 .', 'D5 . D5 . B4 . G4 . B4 - D5 - - . . .'],
+    leadWave: .25, leadVol: .05, arpEvery: 1, arpVol: .018, bass: [0, 2, 4, 6, 8, 10, 12, 14], bassOct: [6, 14], bassVol: .17,
+    kick: [0, 4, 8, 12], snare: [4, 12], hat: [2, 6, 10, 14] },
+  boss: { bpm: 162, chords: [['D3', 'D4', 'F4', 'A4'], ['D3', 'D4', 'F4', 'A4'], ['Bb2', 'Bb3', 'D4', 'F4'], ['A2', 'A3', 'C#4', 'E4']],
+    lead: ['D5 . D5 . F5 . D5 . A5 - G5 - F5 . E5 .', 'D5 . D5 . F5 . A5 . D6 - C6 - A5 - . .', 'Bb5 - A5 - F5 - D5 . F5 . Bb5 . A5 - F5 .', 'E5 - . E5 F5 - . F5 G5 - . G5 A5 - - -'],
+    leadWave: .125, leadVol: .05, arpEvery: 1, arpVol: .02, bass: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], bassOct: [3, 7, 11, 15], bassVol: .14,
+    kick: [0, 3, 6, 8, 11, 14], snare: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14] },
+};
+const MUS = { cur: null, step: 0, next: 0 };
+function setMusic(name) {
+  if (MUS.cur === name) return;
+  MUS.cur = name; MUS.step = 0; if (ac) MUS.next = ac.currentTime + .08;
+}
+function musStep(tr, step, t, spb) {
+  const bar = Math.floor(step / 16), s = step % 16, ch = tr.chords[bar % tr.chords.length], M = musBus;
+  if (tr.bass.includes(s)) { const f = hz(ch[0]) * (tr.bassOct && tr.bassOct.includes(s) ? 2 : 1); tone(M, 'tri', f, t, spb * 1.7, tr.bassVol); }
+  if (tr.arpEvery && s % tr.arpEvery === 0) { const n = ch[1 + (s / tr.arpEvery) % (ch.length - 1)]; tone(M, .125, hz(n) * 2, t, spb * .9, tr.arpVol); }
+  const toks = tr.lead[bar % tr.lead.length].split(' ');
+  if (toks[s] && toks[s] !== '.' && toks[s] !== '-') {
+    let len = 1; while (toks[s + len] === '-') len++;
+    tone(M, tr.leadWave, hz(toks[s]), t, spb * len * .95, tr.leadVol, 0, .01);
+  }
+  if (tr.kick.includes(s)) tone(M, 'sine', 150, t, .12, .5, 42);
+  if (tr.snare.includes(s)) noise(M, t, .12, .16, 1200, 7000);
+  if (tr.hat.includes(s)) noise(M, t, .03, .06, 7000);
+}
+setInterval(() => {
+  if (!ac || ac.state !== 'running' || !MUS.cur || !SET.music) return;
+  const tr = TRACKS[MUS.cur], spb = 60 / tr.bpm / 4;
+  if (MUS.next < ac.currentTime - .25) MUS.next = ac.currentTime + .05;   // вкладка спала — не догоняем
+  try { while (MUS.next < ac.currentTime + .15) { musStep(tr, MUS.step, MUS.next, spb); MUS.next += spb; MUS.step++; } } catch (e) {}
+}, 30);
 
 // ================= Логика =================
 function overlap(a, b) { return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; }
@@ -782,7 +902,7 @@ function setWeapon(w) {
 function damage(hit, n) {
   if (hit.dead) return;
   hit.hp -= n; hit.flash = .1;
-  if (hit.hp > 0) { haptic('light'); return; }
+  if (hit.hp > 0) { haptic('light'); sfx('hit'); return; }
   hit.dead = true; shatter(hit, hit.kind === 'photo' ? 70 : 46);
   const pts = hit.boss ? 300 + curLevel * 100 : hit.mini ? 15 : hit.kind === 'enemy' ? (hit.armor ? 80 : 50) : (hit.kind === 'photo' || hit.kind === 'round') ? 15 : (hit.kind === 'poll' || hit.kind === 'geo') ? 10 : 5;
   if (hit.boss) setTimeout(levelWon, 900);
@@ -810,7 +930,7 @@ function damage(hit, n) {
   if (Math.random() < chance) {
     S.pickups.push({ type: rollDrop(), x: hit.x + hit.w / 2 - 17, y: hit.y, w: 34, h: 34, vy: -160, life: 7 });
   }
-  sfx('pop');
+  sfx(hit.boss ? 'bossDie' : hit.kind === 'enemy' ? 'kill' : 'pop');
 }
 function explode(x, y) {
   const R = 95;
@@ -838,7 +958,7 @@ function takeBonus(t) {
 // минус жизнь; true — если игра закончилась
 function hurt() {
   const p = S.p;
-  if (S.buff.shield > 0) { S.inv = .5; floatText(p.x + p.w / 2, p.y - 10, L('blocked'), C.cyan); sfx('pickup'); haptic('light'); return false; }
+  if (S.buff.shield > 0) { S.inv = .5; floatText(p.x + p.w / 2, p.y - 10, L('blocked'), C.cyan); sfx('shield'); haptic('light'); return false; }
   S.lives--; S.hurtRun = 1; S.inv = 1.4; S.shake = .35; haptic('heavy'); sfx('hurt');
   floatText(p.x, p.y, L('ouch'), C.bad);
   if (S.lives <= 0) { gameOver(L('killed')); return true; }
@@ -869,8 +989,8 @@ function update(dt) {
       if (b.dead) continue;
       if (prevBottom <= b.y + 2 && p.y + p.h >= b.y && p.x + p.w > b.x + 4 && p.x < b.x + b.w - 4) {
         p.y = b.y - p.h; p.vy = -JUMP; b.squash = 1; sfx('jump'); S.landY = b.y; S.saved = false;
-        if (b.kind === 'voice') { p.vy = -JUMP * 1.4; b.play = 1; ev('voiceJump'); if (!S.boingTip) { S.boingTip = 1; floatText(p.x + p.w / 2, p.y - 6, L('boing'), C.cyan); } }
-        if (b.vanish && !b.read) { b.read = .45; floatText(b.x + b.w / 2, b.y - 4, L('read'), C.blue); }
+        if (b.kind === 'voice') { p.vy = -JUMP * 1.4; b.play = 1; sfx('boing'); ev('voiceJump'); if (!S.boingTip) { S.boingTip = 1; floatText(p.x + p.w / 2, p.y - 6, L('boing'), C.cyan); } }
+        if (b.vanish && !b.read) { b.read = .45; sfx('read'); floatText(b.x + b.w / 2, b.y - 4, L('read'), C.blue); }
         break;
       }
     }
@@ -905,7 +1025,7 @@ function update(dt) {
     else if (w === 'banhammer') S.bullets.push({ x: bx - 6, y: by - 6, vx: 0, vy: -800, life: .6, hammer: true, dmg: 4, heavy: true, w });
     else if (w === 'mute') S.bullets.push({ x: bx - 1, y: by, vx: 0, vy: -1150, life: .45, mute: true, w });
     else S.bullets.push({ x: bx + (w === 'smg' ? rand(-6, 6) : 0), y: by, vx: 0, vy: -1100, life: .45, w });
-    sfx(w === 'rocket' ? 'rocket' : 'shot'); S.shot++;
+    sfx('w_' + w); S.shot++;
     // выстрел как событие (REFERENCES.md п.4): вспышка у дула, отдача, циановые искры
     S.muzzle = .1; S.recoil = .09; S.fireFrame = .18;
     for (let k = 0; k < 4; k++) S.parts.push({ x: bx + 2, y: by, vx: rand(-140, 140), vy: rand(-220, -40), s: rand(2, 3), life: rand(.12, .25), col: k % 2 ? '#2ef2f2' : '#ffffff' });
@@ -921,7 +1041,7 @@ function update(dt) {
         explode(u.x + 4, u.y);
         S.bullets.splice(i, 1); continue;
       }
-      if (u.mute && hit.kind === 'enemy') { if (!(hit.frozen > 0)) ev('freeze'); hit.frozen = 4; floatText(hit.x + hit.w / 2, hit.y, L('frozen'), C.cyan); }
+      if (u.mute && hit.kind === 'enemy') { if (!(hit.frozen > 0)) { ev('freeze'); sfx('freeze'); } hit.frozen = 4; floatText(hit.x + hit.w / 2, hit.y, L('frozen'), C.cyan); }
       S.src = u.w; damage(hit, (u.dmg || 1) * (hit.armor && !u.heavy && !u.laser ? .5 : 1)); S.src = null;
       if (u.hammer) { S.shake = Math.max(S.shake, .12); for (let k = 0; k < 8; k++) S.parts.push({ x: u.x + 8, y: u.y, vx: rand(-160, 160), vy: rand(-160, 40), s: 3, life: .25, col: k % 2 ? '#2ef2f2' : '#fff' }); }
       if (u.pierce) u.hitSet.add(hit);
@@ -973,6 +1093,7 @@ function update(dt) {
       e.shotCd = base * rand(.8, 1.3) * (1.25 - Math.min(S.spawned / S.total, 1) * .4) * Math.max(1, 1.5 - curLevel * .15);
       if (onScreen) {
         const sx = e.x + e.w / 2 - 6, sy = e.y + e.h;
+        sfx('eshot');
         if (e.trait === 'spread') [-110, 0, 110].forEach(vx => S.bossShots.push({ x: sx, y: sy, w: 12, h: 12, vx, vy: 200, hp: 1 }));
         else if (e.trait === 'aim') { const ax = p.x + p.w / 2 - sx, ay = p.y - sy, k = 230 / Math.hypot(ax, ay); S.bossShots.push({ x: sx, y: sy, w: 12, h: 12, vx: ax * k, vy: Math.max(150, ay * k), hp: 1 }); }
         else S.bossShots.push({ x: sx, y: sy, w: 12, h: 12, vx: 0, vy: 190, hp: 1 });
@@ -998,7 +1119,7 @@ function update(dt) {
       if (isBonus(k.type)) takeBonus(k.type); else setWeapon(k.type);
       ev('pick');
       floatText(p.x + p.w / 2, p.y - 10, (isBonus(k.type) ? L('bonuses')[k.type] : L('weapons')[k.type]) + '!', C.outBubble);
-      haptic('medium'); sfx('pickup'); continue;
+      haptic('medium'); sfx(k.type === 'life' ? 'life' : isBonus(k.type) ? 'bonus' : 'pickup'); continue;
     }
     if (k.life <= 0 || k.y > S.camY + VH + 40) S.pickups.splice(i, 1);
   }
@@ -1454,6 +1575,9 @@ let last = performance.now();
 function loop(t) {
   const dt = Math.min((t - last) / 1000, 1 / 30); last = t;
   if (S && S.running && !S.paused) update(dt);
+  // музыка: меню / игра / босс; на паузе и на экранах итога — тишина
+  const endScreen = !$('over').classList.contains('hidden') || !$('win').classList.contains('hidden');
+  setMusic(!S || !S.running ? (endScreen ? null : 'menu') : S.paused ? null : S.boss && !S.boss.dead ? 'boss' : 'game');
   if (S) {
     draw();
     scoreEl.textContent = S.score;
@@ -1516,7 +1640,7 @@ function levelWon() {
   if (!PRO.st.allChats && LEVELS.every(l => LVL.done[l.id])) ev('allChats');
   climbTick(S.maxH); savePro(true);
   if (S.score > best) { best = S.score; localStorage.setItem(BEST_KEY, best); if (cloud()) tg.CloudStorage.setItem(BEST_KEY, String(best)); }
-  showBest(); haptic('heavy');
+  showBest(); haptic('heavy'); sfx('win');
   document.getElementById('winChat').textContent = `${lv.ava} ${lv[LANG].title}`;
   document.getElementById('winScore').textContent = S.score;
   document.getElementById('winStats').textContent = L('winStats')(S.kills, bonus) + (curLevel + 1 >= LEVELS.length ? '. ' + L('lastChat') : '');
@@ -1537,7 +1661,7 @@ function start() {
 function gameOver(why) {
   if (!S.running) return;
   S.running = false; firing = false;
-  haptic('heavy');
+  haptic('heavy'); sfx('over');
   if (S.score > best) { best = S.score; localStorage.setItem(BEST_KEY, best); if (cloud()) tg.CloudStorage.setItem(BEST_KEY, String(best)); }
   showBest();
   document.getElementById('overWhy').textContent = why;
@@ -1572,7 +1696,7 @@ document.getElementById('revive').onclick = () => {
   if (S.p.y > S.camY + VH - 80) placeOnBase();
   else S.p.vy = -JUMP;
   for (let k = 0; k < 24; k++) S.parts.push({ x: S.p.x + S.p.w / 2, y: S.p.y + S.p.h / 2, vx: rand(-200, 200), vy: rand(-260, 60), s: 3, life: .5, col: k % 2 ? '#2ef2f2' : '#fff' });
-  last = performance.now(); haptic('heavy'); sfx('pickup'); showStars();
+  last = performance.now(); haptic('heavy'); sfx('revive'); showStars();
 };
 const starPrice = n => `<img class="si" src="assets/star.png" alt="">${n}`;
 function openScreen(id) { ['start', 'shop', 'progress'].forEach(x => document.getElementById(x).classList.toggle('hidden', x !== id)); }
@@ -1602,7 +1726,7 @@ function renderShop() {
 }
 document.getElementById('shopBody').addEventListener('click', e => {
   const b = e.target.closest('[data-skin],[data-up],[data-sw]'); if (!b) return;
-  const pay = n => { if (PRO.stars < n) { haptic('light'); return false; } PRO.stars -= n; sfx('pickup'); haptic('medium'); return true; };
+  const pay = n => { if (PRO.stars < n) { haptic('light'); sfx('deny'); return false; } PRO.stars -= n; sfx('buy'); haptic('medium'); return true; };
   if (b.dataset.skin) {
     const id = b.dataset.skin;
     if (!PRO.skins.includes(id)) { if (!pay(SKINS[id].price)) return; PRO.skins.push(id); }
@@ -1626,6 +1750,7 @@ function renderProgress() {
   }
   document.getElementById('progBody').innerHTML = h + '</div>';
 }
+document.addEventListener('click', e => { if (e.target.closest('.btn, .lvl, .card')) sfx('ui'); });
 document.getElementById('toShop').onclick = () => { renderShop(); openScreen('shop'); };
 document.getElementById('toProgress').onclick = () => { renderProgress(); openScreen('progress'); };
 document.getElementById('shopBack').onclick = document.getElementById('progressBack').onclick = () => { showStars(); openScreen('start'); };
@@ -1644,7 +1769,7 @@ function checkLogin() {
   btn.onclick = () => {
     PRO.login = { last: today, n }; grant(reward); check(); savePro(true);
     document.getElementById('giftImg').src = 'assets/gift-open.png'; document.getElementById('giftImg').classList.add('open');
-    document.getElementById('giftText').textContent = L('giftGot')(reward); sfx('pickup'); haptic('heavy');
+    document.getElementById('giftText').textContent = L('giftGot')(reward); sfx('gift'); haptic('heavy');
     btn.textContent = L('giftOk'); btn.onclick = () => document.getElementById('gift').classList.add('hidden');
   };
   document.getElementById('gift').classList.remove('hidden');
@@ -1662,15 +1787,16 @@ function setPaused(v) {
 $('pauseBtn').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); setPaused(true); });
 $('resume').onclick = () => setPaused(false);
 $('toMenu').onclick = () => { $('pause').classList.add('hidden'); S.paused = false; S.running = false; showLevels(); };
-document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); if (ac) { if (document.hidden) ac.suspend(); else ac.resume(); } });
 if (tg && tg.onEvent) tg.onEvent('deactivated', () => setPaused(true));
 function openSettings(from) {
   settingsFrom = from; $(from).classList.add('hidden'); $('settings').classList.remove('hidden');
-  $('optSound').checked = SET.sound; $('optVibro').checked = SET.vibro; $('optLang').value = SET.lang;
+  $('optSound').checked = SET.sound; $('optMusic').checked = SET.music; $('optVibro').checked = SET.vibro; $('optLang').value = SET.lang;
 }
 $('setFromStart').onclick = () => openSettings('start');
 $('setFromPause').onclick = () => openSettings('pause');
-$('optSound').onchange = e => { SET.sound = e.target.checked; saveSettings(); };
+$('optSound').onchange = e => { SET.sound = e.target.checked; saveSettings(); applyVolumes(); sfx('ui'); };
+$('optMusic').onchange = e => { SET.music = e.target.checked; saveSettings(); audioInit(); applyVolumes(); };
 $('optVibro').onchange = e => { SET.vibro = e.target.checked; saveSettings(); if (SET.vibro) haptic('light'); };
 $('optLang').onchange = e => { SET.lang = e.target.value; saveSettings(); applyLang(); useContent(); };
 $('setDone').onclick = () => { $('settings').classList.add('hidden'); $(settingsFrom).classList.remove('hidden'); };
