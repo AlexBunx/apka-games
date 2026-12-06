@@ -240,7 +240,7 @@ function readColors() {
 
 // ================= Спрайты (design v2) =================
 const IMG = {};
-['hero', 'pickup-ring', 'bg-tile-dark', 'heart-full', 'weapon-pistol', 'weapon-shotgun', 'weapon-smg', 'weapon-laser', 'weapon-rocket', 'weapon-banhammer', 'weapon-mute', 'bonus-shield', 'bonus-magnet', 'bonus-jump', 'bonus-wipe'].forEach(n => { const im = new Image(); im.src = `assets/${n}.png`; IMG[n] = im; });
+['hero', 'pickup-ring', 'bg-tile-dark', 'heart-full', 'weapon-pistol', 'weapon-shotgun', 'weapon-smg', 'weapon-laser', 'weapon-rocket', 'weapon-banhammer', 'weapon-mute', 'bonus-shield', 'bonus-magnet', 'bonus-jump', 'bonus-wipe', 'shot-enemy', 'shot-boss'].forEach(n => { const im = new Image(); im.src = `assets/${n}.png`; IMG[n] = im; });
 const ready = im => im && im.complete && im.naturalWidth > 0;
 // герой с неоновым ореолом рисуется один раз в отдельный холст (shadowBlur в каждом кадре тормозит)
 let heroGlow = null;
@@ -668,7 +668,7 @@ function update(dt) {
   S.fireCd -= dt;
   if (S.weapon !== 'pistol') { S.wTime -= dt; if (S.wTime <= 0) setWeapon('pistol'); }
   if (firing && S.fireCd <= 0) {
-    const w = S.weapon, bx = p.x + p.w / 2 - 2, by = p.y - 4;
+    const w = S.weapon, bx = p.x + p.w / 2 - 2 + 2 * (p.face < 0 ? -1 : 1), by = p.y - 4;   // почти по центру: так проще целиться; кадр выстрела сдвинут, чтобы дуло было над пулей
     S.fireCd = WEAPONS[w].cd;
     if (w === 'shotgun') [-260, -90, 90, 260].forEach(vx => S.bullets.push({ x: bx, y: by, vx, vy: -1000, life: .35, w, pellet: true }));
     else if (w === 'laser') S.bullets.push({ x: bx, y: by, vx: 0, vy: -1600, life: .5, pierce: true, hitSet: new Set(), laser: true, w });
@@ -959,7 +959,8 @@ function drawCracks(b, x, y, w, h) {
 }
 // герой на экране крупнее хитбокса 22×34, чтобы читалось лицо (HERO_CRITIC п.8); ноги на месте хитбокса
 const HERO_H = 50, HERO_W = HERO_H * 44 / 68;
-const HAND = [[38, 42], [41, 37], [41, 36]];   // правая кисть в кадрах 0–2, пиксели спрайта
+const MUZZLE = [30.5, 1];   // кончик бластера в кадре выстрела (кадр 3), пиксели спрайта
+const SHOT_SHIFT = -6;      // кадр 3 рисуем левее (в пикселях спрайта), чтобы дуло оказалось у центра героя
 // пиксельный бластер в стиле референса: белый корпус, красная полоса, циановый огонёк, тёмный контур
 // шлейф пули: пиксельные квадраты, гаснущие к хвосту
 function trail(u, col, w, len) {
@@ -970,28 +971,20 @@ function trail(u, col, w, len) {
   }
   ctx.globalAlpha = 1;
 }
-function drawBlaster(x, y) {
-  const px = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + a, y + b, w, h); };
-  px('#101216', -1, -13, 5, 15); px('#f2f2f2', 0, -12, 3, 13); px('#b8b8b8', 0, -2, 3, 3);
-  px('#a81818', 0, -9, 1, 6); px('#2ef2f2', 1, -12, 1, 2); px('#c8961e', 2, -5, 1, 1);
-}
 function drawPlayer(p) {
   if (S.inv > 0 && Math.floor(S.inv * 12) % 2) return;
   if (ready(IMG.hero)) {
-    // кадры 44×68: 0 стоит, 1 прыжок вверх, 2 падение (кадр 3 GPT бьёт рукой вбок, вверх не стреляет —
-    // при выстреле оставляем текущую позу и даём герою в руку пиксельный бластер дулом вверх)
-    const f = p.vy < -250 ? 1 : p.vy > 250 ? 2 : 0;
+    // кадры 44×68: 0 стоит, 1 прыжок вверх, 2 падение, 3 выстрел (design v3: бластер в руках дулом вверх)
+    const f = S.fireFrame > 0 ? 3 : p.vy < -250 ? 1 : p.vy > 250 ? 2 : 0;
     const kick = S.recoil > 0 ? 3 * S.recoil / .09 : 0;   // отдача вниз на 2–3 px
     if (!heroGlow) heroGlow = makeHeroGlow();
     const { c: hc, pad } = heroGlow, sc = HERO_H / 68;   // экранных px на пиксель спрайта
     ctx.save(); ctx.imageSmoothingEnabled = false;
     ctx.translate(p.x + p.w / 2, p.y + p.h + kick); ctx.scale((p.face < 0 ? -1 : 1) * sc, sc);   // начало — ноги героя
-    ctx.drawImage(hc, f * (44 + 2 * pad), 0, 44 + 2 * pad, 68 + 2 * pad, -22 - pad, -68 - pad, 44 + 2 * pad, 68 + 2 * pad);
-    const [hx, hy] = HAND[f];
-    if (S.fireFrame > 0) drawBlaster(hx - 22, hy - 68);
+    ctx.drawImage(hc, f * (44 + 2 * pad), 0, 44 + 2 * pad, 68 + 2 * pad, -22 - pad + (f === 3 ? SHOT_SHIFT : 0), -68 - pad, 44 + 2 * pad, 68 + 2 * pad);
     ctx.restore();
     if (S.muzzle > 0) {                                    // short pixel flash by weapon type
-      const mx = p.x + p.w / 2 + (HAND[f][0] - 22 + 1.5) * sc * (p.face < 0 ? -1 : 1), my = p.y + p.h + kick + (HAND[f][1] - 68 - 12) * sc;
+      const mx = p.x + p.w / 2 + (MUZZLE[0] + SHOT_SHIFT - 22) * sc * (p.face < 0 ? -1 : 1), my = p.y + p.h + kick + (MUZZLE[1] - 68) * sc;
       ctx.save(); ctx.globalAlpha = Math.min(1, S.muzzle / .06); ctx.imageSmoothingEnabled = false;
       ctx.translate(mx, my); ctx.scale(1.6, 1.6); ctx.translate(-mx, -my);   // крупнее, чтобы вспышку было видно (critic-art #15)
       if (S.weapon === 'rocket') {
@@ -1143,8 +1136,14 @@ function draw() {
     }
   }
   for (const q of S.bossShots) {
-    ctx.fillStyle = C.bad; rr(q.x, q.y, q.w, q.h, 5); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.font = '900 11px -apple-system, Segoe UI, Roboto, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', q.x + q.w / 2, q.y + q.h / 2 + .5);
+    const im = IMG[q.w > 12 ? 'shot-boss' : 'shot-enemy'];
+    if (ready(im)) {                                   // пиксельные снаряды design v3, крупнее хитбокса, чтобы читались
+      const d = q.w > 12 ? 30 : 22; ctx.save(); ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(im, Math.round(q.x + q.w / 2 - d / 2), Math.round(q.y + q.h / 2 - d / 2), d, d); ctx.restore();
+    } else {
+      ctx.fillStyle = C.bad; rr(q.x, q.y, q.w, q.h, 5); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '900 11px -apple-system, Segoe UI, Roboto, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', q.x + q.w / 2, q.y + q.h / 2 + .5);
+    }
   }
   for (const u of S.bullets) {
     if (u.laser) {
