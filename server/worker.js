@@ -13,8 +13,8 @@
 const GAME_ORIGIN = 'https://alexbunx.github.io';
 const APP_LINK = 'https://t.me/ab_kisa_bot/chatclimber';
 const CHANNEL = 'https://t.me/apka_lab';
-const REF_REWARD = 100;
-const TOP_N = 50, MAX_SCORE = 1e6, MAX_FRIENDS = 200;                     // звёздочек пригласившему за каждого нового игрока
+const REF_REWARD = 100;                     // звёздочек пригласившему за каждого нового игрока
+const TOP_N = 50, MAX_SCORE = 1e6, MAX_FRIENDS = 200;   // размер топа, предел очков, предел списка друзей
 const ITEMS = {                             // xtr — цена в Telegram Stars, stars — звёздочки в игре
   pack_s:     { xtr: 25,  stars: 500,  ru: ['Мешочек звёздочек', '500 ⭐ в игре «Вверх по чату»'], en: ['Pouch of stars', '500 ⭐ in Chat Climber'] },
   pack_m:     { xtr: 60,  stars: 1500, ru: ['Сундук звёздочек', '1500 ⭐ в игре «Вверх по чату»'], en: ['Chest of stars', '1500 ⭐ in Chat Climber'] },
