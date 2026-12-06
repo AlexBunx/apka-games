@@ -678,12 +678,12 @@ function update(dt) {
     else S.bullets.push({ x: bx + (w === 'smg' ? rand(-6, 6) : 0), y: by, vx: 0, vy: -1100, life: .45, w });
     sfx(w === 'rocket' ? 'rocket' : 'shot'); S.shot++;
     // выстрел как событие (REFERENCES.md п.4): вспышка у дула, отдача, циановые искры
-    S.muzzle = .07; S.recoil = .09; S.fireFrame = .18;
+    S.muzzle = .1; S.recoil = .09; S.fireFrame = .18;
     for (let k = 0; k < 4; k++) S.parts.push({ x: bx + 2, y: by, vx: rand(-140, 140), vy: rand(-220, -40), s: rand(2, 3), life: rand(.12, .25), col: k % 2 ? '#2ef2f2' : '#ffffff' });
   }
   for (let i = S.bullets.length - 1; i >= 0; i--) {
     const u = S.bullets[i]; u.x += (u.vx || 0) * dt; u.y += u.vy * dt; u.life -= dt;
-    const box = { x: u.x, y: u.y, w: u.rocket ? 8 : u.hammer ? 16 : 4, h: u.laser ? 26 : u.hammer ? 16 : 12 };
+    const box = { x: u.x - 1, y: u.y, w: u.rocket ? 8 : u.hammer ? 16 : 6, h: u.laser ? 26 : u.hammer ? 16 : 12 };
     if (u.rocket && Math.random() < .7) S.parts.push({ x: u.x + 2, y: u.y + 14, vx: rand(-30, 30), vy: rand(40, 120), s: rand(2, 5), life: .35, col: '#ff9d2e' });
     const targets = S.enemies.filter(e => !e.dead).concat(S.bubbles.filter(b => !b.dead && b.kind !== 'system'));
     const hit = targets.find(t => overlap(box, t) && !(u.hitSet && u.hitSet.has(t)));
@@ -959,6 +959,15 @@ function drawCracks(b, x, y, w, h) {
 const HERO_H = 50, HERO_W = HERO_H * 44 / 68;
 const HAND = [[38, 42], [41, 37], [41, 36]];   // правая кисть в кадрах 0–2, пиксели спрайта
 // пиксельный бластер в стиле референса: белый корпус, красная полоса, циановый огонёк, тёмный контур
+// шлейф пули: пиксельные квадраты, гаснущие к хвосту
+function trail(u, col, w, len) {
+  const steps = 4, dx = -(u.vx || 0) / Math.abs(u.vy) * len / steps;
+  for (let i = 0; i < steps; i++) {
+    ctx.globalAlpha = .75 - i * .17; ctx.fillStyle = col;
+    ctx.fillRect(Math.round(u.x + 2 - w / 2 + dx * (i + 1)), Math.round(u.y + 8 + i * len / steps), w, Math.ceil(len / steps));
+  }
+  ctx.globalAlpha = 1;
+}
 function drawBlaster(x, y) {
   const px = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(x + a, y + b, w, h); };
   px('#101216', -1, -13, 5, 15); px('#f2f2f2', 0, -12, 3, 13); px('#b8b8b8', 0, -2, 3, 3);
@@ -981,7 +990,8 @@ function drawPlayer(p) {
     ctx.restore();
     if (S.muzzle > 0) {                                    // short pixel flash by weapon type
       const mx = p.x + p.w / 2 + (HAND[f][0] - 22 + 1.5) * sc * (p.face < 0 ? -1 : 1), my = p.y + p.h + kick + (HAND[f][1] - 68 - 12) * sc;
-      ctx.save(); ctx.globalAlpha = S.muzzle / .07; ctx.imageSmoothingEnabled = false;
+      ctx.save(); ctx.globalAlpha = Math.min(1, S.muzzle / .06); ctx.imageSmoothingEnabled = false;
+      ctx.translate(mx, my); ctx.scale(1.6, 1.6); ctx.translate(-mx, -my);   // крупнее, чтобы вспышку было видно (critic-art #15)
       if (S.weapon === 'rocket') {
         ctx.fillStyle = '#ff9d2e'; ctx.fillRect(mx - 2, my - 9, 4, 9);
         ctx.fillStyle = '#c8961e'; ctx.fillRect(mx - 4, my - 5, 2, 4); ctx.fillRect(mx + 2, my - 5, 2, 4);
@@ -1154,17 +1164,21 @@ function draw() {
       ctx.fillStyle = '#b8b8b8'; ctx.fillRect(-1, 1, 2, 7);
       ctx.restore();
     } else if (u.mute) {
-      ctx.fillStyle = 'rgba(46,242,242,.3)'; ctx.fillRect(u.x - 3, u.y - 3, 10, 14);
-      ctx.fillStyle = '#2ef2f2'; ctx.fillRect(u.x, u.y, 4, 8); ctx.fillStyle = '#ffffff'; ctx.fillRect(u.x + 1, u.y + 1, 2, 3);
+      trail(u, '#2ef2f2', 3, 22);
+      ctx.fillStyle = '#101216'; ctx.fillRect(u.x - 2, u.y - 1, 8, 12);
+      ctx.fillStyle = '#2ef2f2'; ctx.fillRect(u.x - 1, u.y, 6, 10); ctx.fillStyle = '#ffffff'; ctx.fillRect(u.x, u.y + 1, 2, 4);
     } else if (u.pellet) {
-      ctx.fillStyle = 'rgba(46,242,242,.8)'; ctx.fillRect(u.x + 1, u.y + 5, 2, 8);
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(u.x, u.y, 4, 5);
-      ctx.fillStyle = '#c8961e'; ctx.fillRect(u.x + 1, u.y + 5, 2, 2);
+      trail(u, '#2ef2f2', 2, 14);
+      ctx.fillStyle = '#101216'; ctx.fillRect(u.x - 2, u.y - 1, 8, 8);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(u.x - 1, u.y, 6, 6);
+      ctx.fillStyle = '#c8961e'; ctx.fillRect(u.x + 1, u.y + 4, 2, 2);
     } else {
+      // пиксельный трассер: тёмный контур, цветная головка, белый блик, шлейф (critic-art #15)
       const rapid = u.w === 'smg';
-      ctx.fillStyle = 'rgba(46,242,242,.8)'; ctx.fillRect(u.x + 1, u.y + (rapid ? 4 : 7), 2, rapid ? 8 : 13);
-      ctx.fillStyle = rapid ? '#2ef2f2' : '#a81818'; ctx.fillRect(u.x, u.y, 4, rapid ? 5 : 7);
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(u.x + 1, u.y, 2, 3);
+      trail(u, '#2ef2f2', rapid ? 2 : 3, rapid ? 16 : 24);
+      ctx.fillStyle = '#101216'; ctx.fillRect(u.x - 2, u.y - 1, 8, rapid ? 9 : 12);
+      ctx.fillStyle = rapid ? '#2ef2f2' : '#e5484d'; ctx.fillRect(u.x - 1, u.y, 6, rapid ? 7 : 10);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(u.x, u.y + 1, 2, rapid ? 3 : 4);
     }
   }
   for (const k of S.pickups) {
