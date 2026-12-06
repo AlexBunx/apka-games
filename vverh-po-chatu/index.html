@@ -87,6 +87,64 @@
     padding: 0 16px; min-height: 52px; font-size: 16px; }
   .opts input[type=checkbox] { width: 26px; height: 26px; accent-color: var(--accent); }
   .opts select { font-size: 15px; padding: 8px; border-radius: 10px; border: none; background: var(--bg); color: var(--text); }
+  /* ===== этап 5: прогресс ===== */
+  #starsHud { position: absolute; top: 90px; left: 14px; z-index: 2; pointer-events: none; display: flex; align-items: center; gap: 3px;
+    background: rgba(0,0,0,.3); border-radius: 10px; padding: 2px 8px 2px 3px; color: #ffd23f; font-size: 13px; font-weight: 800; }
+  #starsHud img, .si { width: 18px; height: 18px; image-rendering: pixelated; vertical-align: -3px; }
+  #starsHud:empty { display: none; }
+  .chip { position: absolute; top: 14px; right: 14px; display: flex; align-items: center; gap: 4px; background: var(--bg2); border-radius: 14px;
+    padding: 5px 12px 5px 6px; font-weight: 800; color: #ffd23f; font-size: 16px; }
+  .chip img { width: 24px; height: 24px; image-rendering: pixelated; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .row .btn.ghost { padding: 12px 16px; }
+  #start { gap: 9px; }
+  #start .how { font-size: 14px; gap: 4px 10px; }
+  .scroll { justify-content: flex-start !important; padding-top: 22px !important; overflow-y: auto; touch-action: pan-y; }
+  .scroll h1 { font-size: 26px; }
+  .body { width: 100%; max-width: 400px; text-align: left; display: flex; flex-direction: column; gap: 6px; }
+  .body h3 { margin: 12px 2px 2px; font-size: 17px; }
+  .note { color: var(--hint); font-size: 13px; margin: 0 2px 4px; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .card { background: var(--bg2); border: 2px solid transparent; border-radius: 12px; color: var(--text); padding: 8px 2px; display: flex; flex-direction: column;
+    align-items: center; gap: 3px; font-size: 12px; }
+  .card.on { border-color: #2ef2f2; }
+  .card b { font-size: 12px; } .card small { color: #ffd23f; font-weight: 700; } .card.own small { color: var(--hint); }
+  .skinPrev { width: 44px; height: 68px; background-repeat: no-repeat; background-size: 176px 68px; image-rendering: pixelated; }
+  .item { display: flex; align-items: center; gap: 10px; background: var(--bg2); border-radius: 12px; padding: 8px 10px; min-height: 58px; }
+  .item.done { opacity: .6; }
+  .item .wi { width: 42px; height: 42px; image-rendering: pixelated; flex: none; object-fit: contain; }
+  .item .mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .item b { font-size: 14px; } .item small { color: var(--hint); font-size: 12px; }
+  .lvl3 img { width: 26px; height: 26px; image-rendering: pixelated; }
+  .buy { border: none; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 800; font-size: 14px; padding: 8px 10px; min-width: 64px; min-height: 40px; }
+  .buy.poor { background: #4a525a; color: #b9c0c6; }
+  .max, .rew { font-weight: 800; color: #2ef2f2; font-size: 14px; flex: none; } .rew { color: #ffd23f; }
+  .bar { display: block; height: 5px; border-radius: 3px; background: rgba(255,255,255,.14); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: #2ef2f2; }
+  .streakBox { display: flex; align-items: center; gap: 10px; background: var(--bg2); border-radius: 12px; padding: 8px 12px; }
+  .streakBox img { width: 48px; height: 48px; image-rendering: pixelated; }
+  .streakBox span { display: flex; flex-direction: column; } .streakBox small { color: var(--hint); font-size: 12px; }
+  .achGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .ach { background: var(--bg2); border-radius: 12px; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; }
+  .ach img { width: 56px; height: 56px; image-rendering: pixelated; }
+  .ach:not(.got) img { opacity: .8; }
+  .ach b { font-size: 12px; } .ach small { color: var(--hint); font-size: 11px; line-height: 1.25; } .ach em { font-style: normal; color: #ffd23f; font-size: 11px; font-weight: 700; }
+  .ach .bar { width: 80%; }
+  #toast { position: absolute; top: 112px; left: 50%; transform: translate(-50%, -8px); z-index: 8; display: flex; align-items: center; gap: 8px;
+    background: rgba(20,24,28,.92); border: 1px solid rgba(46,242,242,.5); border-radius: 14px; padding: 6px 12px 6px 6px; pointer-events: none;
+    opacity: 0; transition: opacity .25s, transform .25s; max-width: 92%; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #toast img { width: 40px; height: 40px; image-rendering: pixelated; }
+  #toast span { display: flex; flex-direction: column; font-size: 13px; color: #fff; text-align: left; }
+  #toast small { color: #2ef2f2; font-size: 11px; font-weight: 700; } #toast em { font-style: normal; color: #ffd23f; font-weight: 800; }
+  #gift { z-index: 7; }
+  #giftImg { width: 128px; height: 128px; image-rendering: pixelated; }
+  #giftImg.open { animation: pop .35s; }
+  @keyframes pop { 0% { transform: scale(.7); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+  .days { display: flex; gap: 4px; } .days i { width: 30px; height: 30px; border-radius: 8px; background: var(--bg2); display: grid; place-items: center; font-style: normal; font-size: 12px; color: var(--hint); }
+  .days i.on { background: #2ef2f2; color: #10161a; font-weight: 800; }
+  #revive img { width: 26px; height: 26px; image-rendering: pixelated; vertical-align: -6px; margin-right: 4px; }
+  #overStars, #winStars { color: #ffd23f; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -95,10 +153,13 @@
   <div class="hud"><div class="hudL"><button id="pauseBtn" aria-label="pause">❚❚</button><div id="score">0</div></div><div id="weapon"></div><div id="lives"></div></div>
   <div id="prog"><div id="progTitle"></div><div id="progBar"><i></i></div></div>
   <div id="buffs"></div>
+  <div id="starsHud"></div>
+  <div id="toast"><img alt=""><span><small></small><b></b></span><em></em></div>
   <div class="hint" id="hint"><span data-i="hint"></span></div>
   <button id="fire" aria-label="Fire"><img id="fireIcon" src="assets/weapon-pistol.png" alt=""></button>
 
   <div class="screen" id="start">
+    <div class="chip" id="starsChip"><img src="assets/star.png" alt=""><span>0</span></div>
     <div class="heroDemo"></div>
     <h1 data-i="title"></h1>
     <p data-i="intro"></p>
@@ -112,14 +173,17 @@
     </div>
     <p id="bestStart"></p>
     <button class="btn" id="play" data-i="play"></button>
-    <button class="btn ghost" id="setFromStart" data-i="settings"></button>
+    <div class="row"><button class="btn ghost" id="toShop" data-i="shop"></button><button class="btn ghost" id="toProgress" data-i="progress"></button>
+    <button class="btn ghost" id="setFromStart" aria-label="settings">⚙</button></div>
   </div>
 
   <div class="screen hidden" id="over">
     <p id="overWhy">Улетел вниз</p>
     <div class="big" id="final">0</div>
     <p id="overStats"></p>
+    <p id="overStars"></p>
     <p id="bestOver"></p>
+    <button class="btn" id="revive"></button>
     <button class="btn" id="again" data-i="again"></button>
     <button class="btn ghost" id="share" data-i="share"></button>
   </div>
@@ -136,6 +200,7 @@
     <p id="winChat"></p>
     <div class="big" id="winScore">0</div>
     <p id="winStats"></p>
+    <p id="winStars"></p>
     <button class="btn" id="next" data-i="next"></button>
     <button class="btn ghost" id="winMenu" data-i="chats"></button>
   </div>
@@ -145,6 +210,28 @@
     <button class="btn" id="resume" data-i="resume"></button>
     <button class="btn ghost" id="setFromPause" data-i="settings"></button>
     <button class="btn ghost" id="toMenu" data-i="menu"></button>
+  </div>
+
+  <div class="screen hidden scroll" id="shop">
+    <div class="chip"><img src="assets/star-pile.png" alt=""><span id="shopBal">0</span></div>
+    <h1 data-i="shop"></h1>
+    <div class="body" id="shopBody"></div>
+    <button class="btn ghost" id="shopBack" data-i="menu"></button>
+  </div>
+
+  <div class="screen hidden scroll" id="progress">
+    <div class="chip"><img src="assets/star.png" alt=""><span id="progBal">0</span></div>
+    <h1 data-i="progress"></h1>
+    <div class="body" id="progBody"></div>
+    <button class="btn ghost" id="progressBack" data-i="menu"></button>
+  </div>
+
+  <div class="screen hidden" id="gift">
+    <h1 id="giftTitle"></h1>
+    <div class="days" id="giftDays"></div>
+    <img id="giftImg" src="assets/gift-closed.png" alt="">
+    <p id="giftText"></p>
+    <button class="btn" id="giftOpen" data-i="giftOpen"></button>
   </div>
 
   <div class="screen hidden" id="settings">
@@ -206,6 +293,40 @@ const TXT = {
     weapons: { pistol: 'Pistol', shotgun: 'Shotgun', smg: 'SMG', laser: 'Laser', rocket: 'Rocket launcher', banhammer: 'Ban hammer', mute: 'Mute' },
     bonuses: { shield: 'Shield', magnet: 'Magnet', jump: 'Safety jump', wipe: 'Delete for all', life: '+1 life' }, blocked: 'shield!', frozen: 'muted' },
 };
+Object.assign(TXT.ru, {
+  shop: '🛒 Магазин', progress: '🏆 Прогресс', skins: 'Скины героя', upgrades: 'Прокачка оружия', startW: 'Стартовое оружие',
+  upNote: 'Прокачанное оружие действует дольше, но выпадает реже.', startNote: 'Покупка на одну игру: начнёшь сразу с этим оружием.',
+  startDesc: 'на следующую игру', startReady: 'куплено, ждёт следующей игры', equip: 'надеть', equipped: 'надет',
+  skinNames: { default: 'Майка', hoodie: 'Худи', neon: 'Неон', suit: 'Костюм' },
+  upEffect: (w, lv) => w === 'pistol' ? `перезарядка ${lv ? '−' + lv * 12 + '%' : 'обычная'}` : `${Math.round(WEAPONS[w].dur * (1 + .25 * lv))} с · выпадает ${100 - 22 * lv}%`,
+  daily: 'Задания на сегодня', achs: 'Достижения', streakN: n => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'день' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'дня' : 'дней'} подряд`,
+  streakHint: 'Заходи каждый день: подарок растёт до 7-го дня.',
+  quest: { kill: g => `Сбей ${g} врагов`, stars: g => `Сбей ${g} голосовых или кружочков`, climb: g => `Поднимись на высоту ${g} за одну игру`,
+    chat: g => g > 1 ? `Пройди ${g} чата` : 'Пройди чат до конца', pick: g => `Подбери ${g} оружия или бонусов`, voice: g => `Прыгни ${g} раз на голосовых`, boss: () => 'Победи босса' },
+  ach: { 'first-blood': ['Первая кровь', 'Сбей первого врага'], antispam: ['Антиспам', 'Сбей 100 «Спамов»'], 'no-scratch': ['Ни царапины', 'Долети до ночи без урона'],
+    'call-mom': ['Позвони маме', 'Победи босса «Мама»'], 'all-chats': ['Всё прочитано', 'Пройди все 5 чатов'], moderator: ['Модератор', '50 врагов бан-хаммером'],
+    silence: ['Тишина', 'Заморозь мьютом 30 врагов'], dj: ['Диджей', '100 прыжков на голосовых'], rocketman: ['Ракетчик', '50 взрывов ракетами'],
+    stargazer: ['Звездочёт', 'Собери 1000 звёздочек'], week: ['Неделя подряд', 'Заходи 7 дней подряд'], 'dont-reply': ['Не отвечай', 'Сбей «Бывшего» оба раза'] },
+  achGot: 'Достижение!', questDone: 'Задание выполнено!', revive: n => `Продолжить · ${n}`, runStars: (n, t) => `+${n} ⭐ за игру · всего ${t}`,
+  winStarsT: (n, t) => `+${n} ⭐ за чат · всего ${t}`, giftTitle: n => `День ${n} подряд!`, giftOpen: 'Открыть подарок', giftGot: n => `+${n} ⭐ Заходи завтра, подарок будет больше.`,
+  giftOk: 'Забрать', startWith: 'Стартовое оружие', bought: 'Куплено!' });
+Object.assign(TXT.en, {
+  shop: '🛒 Shop', progress: '🏆 Progress', skins: 'Hero skins', upgrades: 'Weapon upgrades', startW: 'Starting weapon',
+  upNote: 'Upgraded weapons last longer but drop less often.', startNote: 'One-game purchase: you start the next game with this weapon.',
+  startDesc: 'for the next game', startReady: 'bought, waiting for the next game', equip: 'wear', equipped: 'worn',
+  skinNames: { default: 'Tank top', hoodie: 'Hoodie', neon: 'Neon', suit: 'Suit' },
+  upEffect: (w, lv) => w === 'pistol' ? `reload ${lv ? '−' + lv * 12 + '%' : 'normal'}` : `${Math.round(WEAPONS[w].dur * (1 + .25 * lv))} s · drops ${100 - 22 * lv}%`,
+  daily: 'Today\'s tasks', achs: 'Achievements', streakN: n => `${n} day${n === 1 ? '' : 's'} in a row`,
+  streakHint: 'Come back every day: the gift grows until day 7.',
+  quest: { kill: g => `Shoot ${g} enemies`, stars: g => `Shoot ${g} voice or video messages`, climb: g => `Reach height ${g} in one game`,
+    chat: g => g > 1 ? `Clear ${g} chats` : 'Clear a chat', pick: g => `Pick up ${g} weapons or bonuses`, voice: g => `Bounce on ${g} voice messages`, boss: () => 'Beat a boss' },
+  ach: { 'first-blood': ['First blood', 'Shoot your first enemy'], antispam: ['Anti-spam', 'Shoot 100 Spam messages'], 'no-scratch': ['Not a scratch', 'Reach the night without damage'],
+    'call-mom': ['Call your mom', 'Beat the Mom boss'], 'all-chats': ['All read', 'Clear all 5 chats'], moderator: ['Moderator', '50 enemies with the ban hammer'],
+    silence: ['Silence', 'Freeze 30 enemies with mute'], dj: ['DJ', '100 bounces on voice messages'], rocketman: ['Rocketman', '50 rocket explosions'],
+    stargazer: ['Stargazer', 'Collect 1000 stars'], week: ['Full week', 'Play 7 days in a row'], 'dont-reply': ['Don\'t reply', 'Shoot the Ex both times'] },
+  achGot: 'Achievement!', questDone: 'Task complete!', revive: n => `Continue · ${n}`, runStars: (n, t) => `+${n} ⭐ this game · ${t} total`,
+  winStarsT: (n, t) => `+${n} ⭐ for the chat · ${t} total`, giftTitle: n => `Day ${n} in a row!`, giftOpen: 'Open the gift', giftGot: n => `+${n} ⭐ Come back tomorrow for a bigger one.`,
+  giftOk: 'Collect', startWith: 'Starting weapon', bought: 'Bought!' });
 const L = k => TXT[LANG][k];
 function applyLang() {
   LANG = SET.lang === 'auto' ? autoLang() : SET.lang;
@@ -240,7 +361,7 @@ function readColors() {
 
 // ================= Спрайты (design v2) =================
 const IMG = {};
-['hero', 'pickup-ring', 'bg-tile-dark', 'heart-full', 'weapon-pistol', 'weapon-shotgun', 'weapon-smg', 'weapon-laser', 'weapon-rocket', 'weapon-banhammer', 'weapon-mute', 'bonus-shield', 'bonus-magnet', 'bonus-jump', 'bonus-wipe', 'shot-enemy', 'shot-boss'].forEach(n => { const im = new Image(); im.src = `assets/${n}.png`; IMG[n] = im; });
+['hero', 'pickup-ring', 'bg-tile-dark', 'heart-full', 'weapon-pistol', 'weapon-shotgun', 'weapon-smg', 'weapon-laser', 'weapon-rocket', 'weapon-banhammer', 'weapon-mute', 'bonus-shield', 'bonus-magnet', 'bonus-jump', 'bonus-wipe', 'shot-enemy', 'shot-boss', 'star', 'hero-skin-hoodie', 'hero-skin-neon', 'hero-skin-suit'].forEach(n => { const im = new Image(); im.src = `assets/${n}.png`; IMG[n] = im; });
 const ready = im => im && im.complete && im.naturalWidth > 0;
 // герой с неоновым ореолом рисуется один раз в отдельный холст (shadowBlur в каждом кадре тормозит)
 let heroGlow = null;
@@ -250,9 +371,9 @@ function makeHeroGlow() {
   const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
   for (let f = 0; f < 4; f++) {
     g.save(); g.shadowColor = 'rgba(46,242,242,.55)'; g.shadowBlur = 5;
-    g.drawImage(IMG.hero, f * 44, 0, 44, 68, f * (44 + 2 * pad) + pad, pad, 44, 68); g.restore();
+    g.drawImage(heroImg(), f * 44, 0, 44, 68, f * (44 + 2 * pad) + pad, pad, 44, 68); g.restore();
   }
-  return { c, k, pad };
+  return { c, k, pad, skin: ready(IMG[skin().img]) ? PRO.skin : null };   // скин ещё грузится — пересоберём
 }
 
 // ================= Контент чата =================
@@ -435,13 +556,106 @@ const WEAPONS = {
 const BONUS = { shield: 8, magnet: 10, jump: 12, wipe: 0, life: 0 };
 const DROP_W = { shotgun: 10, smg: 10, laser: 8, rocket: 7, banhammer: 6, mute: 6, shield: 7, magnet: 7, jump: 6, wipe: 3, life: 1.5 };
 function rollDrop() {
-  const pool = Object.entries(DROP_W).filter(([k]) => k !== S.weapon && !(k === 'life' && S.lives >= 5));
+  const pool = Object.entries(DROP_W).filter(([k]) => k !== S.weapon && !(k === 'life' && S.lives >= 5)).map(([k, w]) => [k, w * (1 - .22 * upLv(k))]);
   let r = Math.random() * pool.reduce((a, [, w]) => a + w, 0);
   for (const [k, w] of pool) { r -= w; if (r <= 0) return k; }
   return pool[0][0];
 }
 const isBonus = t => t in BONUS;
 const iconOf = t => IMG[t === 'life' ? 'heart-full' : isBonus(t) ? `bonus-${t}` : `weapon-${t}`];
+
+// ================= Этап 5: прогресс =================
+// звёздочки (за голосовые и кружочки), магазин, прокачка, продолжение, достижения, задания, подарок за вход.
+// Всё в одном профиле: localStorage + облако Telegram (CloudStorage, ключ до 4 КБ), побеждает версия с большим rev.
+const PRO_KEY = 'vverh_profile';
+const proDef = () => ({ rev: 0, stars: 0, earned: 0, skin: 'default', skins: ['default'], up: {}, startW: null, st: {}, ach: {}, daily: null, login: { last: '', n: 0 } });
+let PRO = proDef();
+try { Object.assign(PRO, JSON.parse(localStorage.getItem(PRO_KEY) || '{}')); } catch (e) {}
+let proTimer = null;
+function savePro(now) {
+  PRO.rev++; const v = JSON.stringify(PRO); localStorage.setItem(PRO_KEY, v);
+  clearTimeout(proTimer);
+  const push = () => { try { if (cloud()) tg.CloudStorage.setItem(PRO_KEY, v); } catch (e) {} };
+  if (now) push(); else proTimer = setTimeout(push, 2000);
+}
+const dayStr = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+// скины (design v3): кадр 3 — выстрел; muzzle — кончик ствола в пикселях спрайта, shift — сдвиг кадра 3, чтобы дуло было над пулей
+const SKINS = {
+  default: { price: 0,   img: 'hero',             muzzle: [30.5, 1], shift: -6 },
+  hoodie:  { price: 150, img: 'hero-skin-hoodie', muzzle: [41.5, 20], shift: -12 },
+  neon:    { price: 300, img: 'hero-skin-neon',   muzzle: [33.5, 1], shift: -9 },
+  suit:    { price: 500, img: 'hero-skin-suit',   muzzle: [31, 2],   shift: -7 },
+};
+const skin = () => SKINS[PRO.skin] || SKINS.default;
+const heroImg = () => ready(IMG[skin().img]) ? IMG[skin().img] : IMG.hero;
+function applySkin() {
+  heroGlow = null;
+  document.querySelectorAll('.heroDemo').forEach(el => { el.style.backgroundImage = `url(assets/${skin().img}.png)`; });
+}
+// прокачка (ответ 17): действует дольше, выпадает реже; пистолет — быстрее перезарядка
+const UP_COST = [40, 90, 160];
+const upLv = w => PRO.up[w] || 0;
+const START_COST = { shotgun: 15, smg: 15, mute: 20, laser: 25, rocket: 30, banhammer: 30 };
+const reviveCost = () => 20 * 2 ** (S.revives || 0);
+// достижения (ORDER v3 п.16)
+const ACH = [
+  { id: 'first-blood', st: 'kill', goal: 1, r: 10 },     { id: 'antispam', st: 'spam', goal: 100, r: 50 },
+  { id: 'no-scratch', st: 'noScratch', goal: 1, r: 40 }, { id: 'call-mom', st: 'momBoss', goal: 1, r: 20 },
+  { id: 'all-chats', st: 'allChats', goal: 1, r: 100 },  { id: 'moderator', st: 'hammer', goal: 50, r: 50 },
+  { id: 'silence', st: 'freeze', goal: 30, r: 40 },      { id: 'dj', st: 'voiceJump', goal: 100, r: 40 },
+  { id: 'rocketman', st: 'boom', goal: 50, r: 40 },      { id: 'stargazer', st: 'earned', goal: 1000, r: 100 },
+  { id: 'week', st: 'streak', goal: 7, r: 70 },          { id: 'dont-reply', st: 'exTwice', goal: 1, r: 30 },
+];
+const achVal = a => a.st === 'earned' ? PRO.earned : a.st === 'streak' ? PRO.login.n : (PRO.st[a.st] || 0);
+// ежедневные задания: 3 в день, одинаковые для всех в этот день
+const QUESTS = [
+  { id: 'kill', st: 'kill', g: [8, 15], r: [20, 35] },     { id: 'stars', st: 'starShot', g: [5, 10], r: [20, 35] },
+  { id: 'climb', st: 'climb', g: [250, 400], r: [20, 35] }, { id: 'chat', st: 'chat', g: [1, 2], r: [25, 45] },
+  { id: 'pick', st: 'pick', g: [6, 12], r: [15, 30] },     { id: 'voice', st: 'voiceJump', g: [10, 20], r: [15, 30] },
+  { id: 'boss', st: 'boss', g: [1, 1], r: [30, 30] },
+];
+function ensureDaily() {
+  const d = dayStr(); if (PRO.daily && PRO.daily.d === d) return;
+  let seed = [...d].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const rnd = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296;
+  const pool = QUESTS.slice(), q = [];
+  while (q.length < 3) { const t = pool.splice(Math.floor(rnd() * pool.length), 1)[0], hard = rnd() < .4 ? 1 : 0; q.push({ id: t.id, g: t.g[hard], r: t.r[hard], p: 0, done: 0 }); }
+  PRO.daily = { d, q };
+}
+// всплывашки о достижениях и заданиях
+const toastQ = []; let toastOn = false;
+function toast(img, small, title, reward) { toastQ.push({ img, small, title, reward }); if (!toastOn) nextToast(); }
+function nextToast() {
+  const t = toastQ.shift(), el = $('toast'); if (!t) { toastOn = false; return; }
+  toastOn = true; el.querySelector('img').src = `assets/${t.img}.png`; el.querySelector('small').textContent = t.small;
+  el.querySelector('b').textContent = t.title; el.querySelector('em').textContent = t.reward ? `+${t.reward}⭐` : '';
+  el.classList.add('show'); sfx('pickup'); haptic('medium');
+  setTimeout(() => { el.classList.remove('show'); setTimeout(nextToast, 300); }, 2300);
+}
+function grant(n) { PRO.stars += n; PRO.earned += n; if (S) S.starsRun = (S.starsRun || 0) + n; }
+function addStars(n, x, y) { grant(n); if (x != null) floatText(x, y, `+${n}⭐`, '#ffd23f'); check(); savePro(); }
+// событие статистики: двигает достижения и задания
+function ev(k, n = 1) {
+  PRO.st[k] = (PRO.st[k] || 0) + n;
+  ensureDaily();
+  for (const q of PRO.daily.q) { const t = QUESTS.find(x => x.id === q.id); if (!q.done && t.st === k && k !== 'climb') q.p += n; }
+  check(); savePro();
+}
+function climbTick(h) { ensureDaily(); for (const q of PRO.daily.q) if (!q.done && q.id === 'climb' && h > q.p) q.p = h; check(); }
+function check() {
+  for (let pass = 0; pass < 2; pass++) {
+    for (const a of ACH) if (!PRO.ach[a.id] && achVal(a) >= a.goal) { PRO.ach[a.id] = dayStr(); grant(a.r); toast(`ach-${a.id}`, L('achGot'), L('ach')[a.id][0], a.r); }
+    if (PRO.daily) for (const q of PRO.daily.q) if (!q.done && q.p >= q.g) { q.done = 1; q.p = q.g; grant(q.r); toast('quest', L('questDone'), L('quest')[q.id](q.g), q.r); }
+  }
+  showStars();
+}
+const starsHud = document.getElementById('starsHud');
+function showStars() {
+  $('starsChip').querySelector('span').textContent = PRO.stars;
+  const hud = S && S.running && S.starsRun ? `<img src="assets/star.png" alt="">${S.starsRun}` : '';
+  if (starsHud.dataset.v !== hud) { starsHud.dataset.v = hud; starsHud.innerHTML = hud; }
+}
+
 
 // ================= Состояние =================
 const G = 2000, JUMP = 940, MOVE = 420;
@@ -453,6 +667,7 @@ function reset() {
     p: { x: VW / 2 - 11, y: VH - 120, w: 22, h: 34, vx: 0, vy: -JUMP, face: 1 },
     level: curLevel, total: LEVELS[curLevel].len, spawned: 0, passed: 0, bossMade: false, boss: null, bossShots: [], bossCd: 2,
     bubbles: [], enemies: [], respawn: [], bullets: [], pickups: [], weapon: 'pistol', wTime: 0, buff: { shield: 0, magnet: 0, jump: 0 }, landY: VH - 60, saved: false, parts: [], floats: [], topY: VH - 60, fireCd: 0, maxH: 0, shake: 0,
+    starsRun: 0, revives: 0, hurtRun: 0, src: null,
   };
   const start = makeBubble(VH - 60, { kind: 'system' });
   S.bubbles.push(start);
@@ -559,7 +774,7 @@ function shatter(b, n = 46) {
 }
 function floatText(x, y, text, col) { S.floats.push({ x, y, text, col, life: .8 }); }
 function setWeapon(w) {
-  S.weapon = w; S.wTime = WEAPONS[w].dur || 0;
+  S.weapon = w; S.wTime = (WEAPONS[w].dur || 0) * (1 + .25 * upLv(w));
   const fireButton = document.getElementById('fire');
   document.getElementById('fireIcon').src = `assets/weapon-${w}.png`;
   fireButton.setAttribute('aria-label', `${L('weapons')[w]} · fire`);
@@ -576,6 +791,15 @@ function damage(hit, n) {
   if (hit.kind !== 'enemy') S.respawn.push({ y: hit.y + hit.h, x: hit.x, side: hit.side, h: hit.h, idx: hit.idx, t: 2.2 });
   if (hit.boss) { S.shake = .6; for (let k = 0; k < 4; k++) shatter(hit, 60); }
   if (hit.kind === 'enemy') { S.kills++; S.shake = .25; haptic('heavy'); } else haptic('medium');
+  // этап 5: звёздочки за голосовые и кружочки, статистика для достижений и заданий
+  if (hit.kind === 'voice' || hit.kind === 'round') { addStars(hit.kind === 'round' ? 2 : 1, hit.x + hit.w / 2, hit.y - 14); ev('starShot'); }
+  if (hit.kind === 'enemy') {
+    ev('kill');
+    if (hit.id === 'spam') ev('spam');
+    if (S.src === 'banhammer') ev('hammer');
+    if (hit.trait === 'back' && hit.returned) ev('exTwice');
+    if (hit.boss) { ev('boss'); if (curLevel === 0) ev('momBoss'); }
+  }
   if (hit.trait === 'split') [-1, 1].forEach(d => S.enemies.push(makeMini(hit, d)));
   if (hit.trait === 'back' && !hit.returned) {     // «Бывший» возвращается один раз
     const y = hit.y, src = { ...hit.src, text: hit.src.back };
@@ -590,7 +814,7 @@ function damage(hit, n) {
 }
 function explode(x, y) {
   const R = 95;
-  S.shake = .3; haptic('heavy'); sfx('boom');
+  S.shake = .3; haptic('heavy'); sfx('boom'); ev('boom');
   for (let k = 0; k < 40 && S.parts.length < 900; k++) {
     const a = rand(0, 7), v = rand(100, 380);
     S.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: rand(3, 7), life: rand(.3, .7), col: pick(['#ffd23f', '#ff9d2e', '#e5484d']) });
@@ -615,7 +839,7 @@ function takeBonus(t) {
 function hurt() {
   const p = S.p;
   if (S.buff.shield > 0) { S.inv = .5; floatText(p.x + p.w / 2, p.y - 10, L('blocked'), C.cyan); sfx('pickup'); haptic('light'); return false; }
-  S.lives--; S.inv = 1.4; S.shake = .35; haptic('heavy'); sfx('hurt');
+  S.lives--; S.hurtRun = 1; S.inv = 1.4; S.shake = .35; haptic('heavy'); sfx('hurt');
   floatText(p.x, p.y, L('ouch'), C.bad);
   if (S.lives <= 0) { gameOver(L('killed')); return true; }
   return false;
@@ -645,7 +869,7 @@ function update(dt) {
       if (b.dead) continue;
       if (prevBottom <= b.y + 2 && p.y + p.h >= b.y && p.x + p.w > b.x + 4 && p.x < b.x + b.w - 4) {
         p.y = b.y - p.h; p.vy = -JUMP; b.squash = 1; sfx('jump'); S.landY = b.y; S.saved = false;
-        if (b.kind === 'voice') { p.vy = -JUMP * 1.4; b.play = 1; if (!S.boingTip) { S.boingTip = 1; floatText(p.x + p.w / 2, p.y - 6, L('boing'), C.cyan); } }
+        if (b.kind === 'voice') { p.vy = -JUMP * 1.4; b.play = 1; ev('voiceJump'); if (!S.boingTip) { S.boingTip = 1; floatText(p.x + p.w / 2, p.y - 6, L('boing'), C.cyan); } }
         if (b.vanish && !b.read) { b.read = .45; floatText(b.x + b.w / 2, b.y - 4, L('read'), C.blue); }
         break;
       }
@@ -661,7 +885,12 @@ function update(dt) {
   const want = p.y - VH * 0.42;
   if (want < S.camY) S.camY += (want - S.camY) * Math.min(1, dt * 8);
   const height = Math.max(0, Math.round((VH - 120 - p.y) / 10));
-  if (height > S.maxH) { S.score += height - S.maxH; S.maxH = height; }
+  if (height > S.maxH) {
+    S.score += height - S.maxH;
+    if (Math.floor(height / 25) > Math.floor(S.maxH / 25)) climbTick(height);
+    S.maxH = height;
+    if (!S.hurtRun && height >= 3 * SKY_STEP && !PRO.st.noScratch) ev('noScratch');   // долетел до ночи без урона
+  }
   fillUp();
 
   // стрельба
@@ -669,7 +898,7 @@ function update(dt) {
   if (S.weapon !== 'pistol') { S.wTime -= dt; if (S.wTime <= 0) setWeapon('pistol'); }
   if (firing && S.fireCd <= 0) {
     const w = S.weapon, bx = p.x + p.w / 2 - 2 + 2 * (p.face < 0 ? -1 : 1), by = p.y - 4;   // почти по центру: так проще целиться; кадр выстрела сдвинут, чтобы дуло было над пулей
-    S.fireCd = WEAPONS[w].cd;
+    S.fireCd = WEAPONS[w].cd * (w === 'pistol' ? 1 - .12 * upLv('pistol') : 1);
     if (w === 'shotgun') [-260, -90, 90, 260].forEach(vx => S.bullets.push({ x: bx, y: by, vx, vy: -1000, life: .35, w, pellet: true }));
     else if (w === 'laser') S.bullets.push({ x: bx, y: by, vx: 0, vy: -1600, life: .5, pierce: true, hitSet: new Set(), laser: true, w });
     else if (w === 'rocket') S.bullets.push({ x: bx - 2, y: by, vx: 0, vy: -650, life: .9, rocket: true, w });
@@ -692,8 +921,8 @@ function update(dt) {
         explode(u.x + 4, u.y);
         S.bullets.splice(i, 1); continue;
       }
-      if (u.mute && hit.kind === 'enemy') { hit.frozen = 4; floatText(hit.x + hit.w / 2, hit.y, L('frozen'), C.cyan); }
-      damage(hit, (u.dmg || 1) * (hit.armor && !u.heavy && !u.laser ? .5 : 1));
+      if (u.mute && hit.kind === 'enemy') { if (!(hit.frozen > 0)) ev('freeze'); hit.frozen = 4; floatText(hit.x + hit.w / 2, hit.y, L('frozen'), C.cyan); }
+      S.src = u.w; damage(hit, (u.dmg || 1) * (hit.armor && !u.heavy && !u.laser ? .5 : 1)); S.src = null;
       if (u.hammer) { S.shake = Math.max(S.shake, .12); for (let k = 0; k < 8; k++) S.parts.push({ x: u.x + 8, y: u.y, vx: rand(-160, 160), vy: rand(-160, 40), s: 3, life: .25, col: k % 2 ? '#2ef2f2' : '#fff' }); }
       if (u.pierce) u.hitSet.add(hit);
       else { S.bullets.splice(i, 1); continue; }
@@ -767,6 +996,7 @@ function update(dt) {
     if (overlap(p, k)) {
       S.pickups.splice(i, 1);
       if (isBonus(k.type)) takeBonus(k.type); else setWeapon(k.type);
+      ev('pick');
       floatText(p.x + p.w / 2, p.y - 10, (isBonus(k.type) ? L('bonuses')[k.type] : L('weapons')[k.type]) + '!', C.outBubble);
       haptic('medium'); sfx('pickup'); continue;
     }
@@ -808,13 +1038,17 @@ function update(dt) {
   // упал
   if (p.y > S.camY + VH + 40) {
     if (S.lives <= 1) { S.lives = 0; return gameOver(L('fell')); }
-    S.lives--; S.inv = 1.6; S.shake = .3; haptic('heavy'); sfx('hurt');
-    // возвращаем на самое нижнее целое сообщение в кадре, а если его нет — на «спасательную» плашку
-    let base = S.bubbles.filter(b => !b.dead && b.y > S.camY + VH * .45 && b.y < S.camY + VH - 30).sort((a, b) => b.y - a.y)[0];
-    if (!base) { base = makeBubble(0, { kind: 'system', text: L('typing') + '…' }); base.y = S.camY + VH - 70; S.bubbles.push(base); }
-    p.x = base.x + base.w / 2 - p.w / 2; p.y = base.y - p.h; p.vy = -JUMP; targetX = null;
+    S.lives--; S.hurtRun = 1; S.inv = 1.6; S.shake = .3; haptic('heavy'); sfx('hurt');
+    placeOnBase();
     floatText(p.x, p.y, L('ouch'), C.bad);
   }
+}
+// возвращаем на самое нижнее целое сообщение в кадре, а если его нет — на «спасательную» плашку
+function placeOnBase() {
+  const p = S.p;
+  let base = S.bubbles.filter(b => !b.dead && b.y > S.camY + VH * .45 && b.y < S.camY + VH - 30).sort((a, b) => b.y - a.y)[0];
+  if (!base) { base = makeBubble(0, { kind: 'system', text: L('typing') + '…' }); base.y = S.camY + VH - 70; S.bubbles.push(base); }
+  p.x = base.x + base.w / 2 - p.w / 2; p.y = base.y - p.h; p.vy = -JUMP; targetX = null;
 }
 
 // ================= Отрисовка =================
@@ -959,8 +1193,7 @@ function drawCracks(b, x, y, w, h) {
 }
 // герой на экране крупнее хитбокса 22×34, чтобы читалось лицо (HERO_CRITIC п.8); ноги на месте хитбокса
 const HERO_H = 50, HERO_W = HERO_H * 44 / 68;
-const MUZZLE = [30.5, 1];   // кончик бластера в кадре выстрела (кадр 3), пиксели спрайта
-const SHOT_SHIFT = -6;      // кадр 3 рисуем левее (в пикселях спрайта), чтобы дуло оказалось у центра героя
+// кончик бластера в кадре выстрела (кадр 3) и сдвиг этого кадра — у каждого скина свои (SKINS)
 // пиксельный бластер в стиле референса: белый корпус, красная полоса, циановый огонёк, тёмный контур
 // шлейф пули: пиксельные квадраты, гаснущие к хвосту
 function trail(u, col, w, len) {
@@ -973,11 +1206,12 @@ function trail(u, col, w, len) {
 }
 function drawPlayer(p) {
   if (S.inv > 0 && Math.floor(S.inv * 12) % 2) return;
-  if (ready(IMG.hero)) {
+  if (ready(heroImg())) {
     // кадры 44×68: 0 стоит, 1 прыжок вверх, 2 падение, 3 выстрел (design v3: бластер в руках дулом вверх)
     const f = S.fireFrame > 0 ? 3 : p.vy < -250 ? 1 : p.vy > 250 ? 2 : 0;
     const kick = S.recoil > 0 ? 3 * S.recoil / .09 : 0;   // отдача вниз на 2–3 px
-    if (!heroGlow) heroGlow = makeHeroGlow();
+    if (!heroGlow || heroGlow.skin !== PRO.skin) heroGlow = makeHeroGlow();
+    const { muzzle: MUZZLE, shift: SHOT_SHIFT } = skin();
     const { c: hc, pad } = heroGlow, sc = HERO_H / 68;   // экранных px на пиксель спрайта
     ctx.save(); ctx.imageSmoothingEnabled = false;
     ctx.translate(p.x + p.w / 2, p.y + p.h + kick); ctx.scale((p.face < 0 ? -1 : 1) * sc, sc);   // начало — ноги героя
@@ -1275,14 +1509,18 @@ function levelWon() {
   const lv = LEVELS[curLevel], bonus = lv.len * 10;
   S.passed = S.total;
   S.score += bonus;
+  const chatStars = 10 + 5 * curLevel; grant(chatStars); ev('chat');
   LVL.done[lv.id] = Math.max(LVL.done[lv.id] || 0, S.score);
   LVL.open = Math.max(LVL.open, Math.min(LEVELS.length, curLevel + 2));
   saveLevels();
+  if (!PRO.st.allChats && LEVELS.every(l => LVL.done[l.id])) ev('allChats');
+  climbTick(S.maxH); savePro(true);
   if (S.score > best) { best = S.score; localStorage.setItem(BEST_KEY, best); if (cloud()) tg.CloudStorage.setItem(BEST_KEY, String(best)); }
   showBest(); haptic('heavy');
   document.getElementById('winChat').textContent = `${lv.ava} ${lv[LANG].title}`;
   document.getElementById('winScore').textContent = S.score;
   document.getElementById('winStats').textContent = L('winStats')(S.kills, bonus) + (curLevel + 1 >= LEVELS.length ? '. ' + L('lastChat') : '');
+  document.getElementById('winStars').textContent = L('winStarsT')(S.starsRun, PRO.stars);
   document.getElementById('next').classList.toggle('hidden', curLevel + 1 >= LEVELS.length);
   document.getElementById('win').classList.remove('hidden');
 }
@@ -1290,6 +1528,11 @@ function start() {
   ['start', 'over', 'levels', 'win'].forEach(id => document.getElementById(id).classList.add('hidden'));
   targetX = null; firing = false;
   useContent(); reset(); setWeapon('pistol'); showHint();
+  if (PRO.startW) {                                  // купленное стартовое оружие — на одну игру
+    setWeapon(PRO.startW); PRO.startW = null; savePro(true);
+    setTimeout(() => floatText(S.p.x + S.p.w / 2, S.p.y - 20, L('weapons')[S.weapon] + '!', C.outBubble), 300);
+  }
+  showStars();
 }
 function gameOver(why) {
   if (!S.running) return;
@@ -1300,6 +1543,11 @@ function gameOver(why) {
   document.getElementById('overWhy').textContent = why;
   document.getElementById('final').textContent = S.score;
   document.getElementById('overStats').textContent = L('stats')(S.maxH, S.kills);
+  climbTick(S.maxH); savePro(true);
+  document.getElementById('overStars').textContent = L('runStars')(S.starsRun, PRO.stars);
+  const rv = document.getElementById('revive'), cost = reviveCost();
+  rv.innerHTML = `<img src="assets/revive.png" alt="">${L('revive')(cost)} <img src="assets/star.png" alt="" style="width:20px;height:20px;margin:0 0 0 2px;vertical-align:-4px">`;
+  rv.classList.toggle('hidden', S.revives >= 2 || PRO.stars < cost);
   setTimeout(() => document.getElementById('over').classList.remove('hidden'), 600);
 }
 document.getElementById('play').onclick = showLevels;
@@ -1314,6 +1562,94 @@ document.getElementById('share').onclick = () => {
   const url = `https://t.me/share/url?url=${encodeURIComponent('https://t.me/ab_kisa_bot/chatclimber')}&text=${encodeURIComponent(text)}`;
   if (inTg) tg.openTelegramLink(url); else window.open(url, '_blank');
 };
+
+// ---------- этап 5: продолжение, магазин, прогресс, подарок ----------
+document.getElementById('revive').onclick = () => {
+  const cost = reviveCost(); if (!S || S.running || PRO.stars < cost || S.revives >= 2) return;
+  PRO.stars -= cost; S.revives++; savePro(true);
+  document.getElementById('over').classList.add('hidden');
+  S.running = true; S.lives = 2; S.inv = 2.5; S.bossShots = []; S.p.vx = 0;
+  if (S.p.y > S.camY + VH - 80) placeOnBase();
+  else S.p.vy = -JUMP;
+  for (let k = 0; k < 24; k++) S.parts.push({ x: S.p.x + S.p.w / 2, y: S.p.y + S.p.h / 2, vx: rand(-200, 200), vy: rand(-260, 60), s: 3, life: .5, col: k % 2 ? '#2ef2f2' : '#fff' });
+  last = performance.now(); haptic('heavy'); sfx('pickup'); showStars();
+};
+const starPrice = n => `<img class="si" src="assets/star.png" alt="">${n}`;
+function openScreen(id) { ['start', 'shop', 'progress'].forEach(x => document.getElementById(x).classList.toggle('hidden', x !== id)); }
+function renderShop() {
+  document.getElementById('shopBal').textContent = PRO.stars;
+  const poor = n => PRO.stars < n ? ' poor' : '';
+  let h = `<h3>${L('skins')}</h3><div class="grid">`;
+  for (const [id, sk] of Object.entries(SKINS)) {
+    const own = PRO.skins.includes(id), on = PRO.skin === id;
+    h += `<button class="card${on ? ' on' : ''}${own ? ' own' : ''}" data-skin="${id}"><span class="skinPrev" style="background-image:url(assets/${sk.img}.png)"></span>` +
+      `<b>${L('skinNames')[id]}</b><small>${on ? L('equipped') : own ? L('equip') : starPrice(sk.price)}</small></button>`;
+  }
+  h += `</div><h3>${L('upgrades')}</h3><p class="note">${L('upNote')}</p>`;
+  for (const w of Object.keys(WEAPONS)) {
+    const lv = upLv(w);
+    h += `<div class="item"><img class="wi" src="assets/weapon-${w}.png" alt=""><span class="mid"><b>${L('weapons')[w]}</b><small>${L('upEffect')(w, lv)}</small></span>` +
+      `<span class="lvl3">${lv ? `<img src="assets/upgrade-${lv}.png" alt="">` : ''}</span>` +
+      (lv < 3 ? `<button class="buy${poor(UP_COST[lv])}" data-up="${w}">${starPrice(UP_COST[lv])}</button>` : '<span class="max">MAX</span>') + '</div>';
+  }
+  h += `<h3>${L('startW')}</h3><p class="note">${L('startNote')}</p>`;
+  for (const [w, c] of Object.entries(START_COST)) {
+    const on = PRO.startW === w;
+    h += `<div class="item"><img class="wi" src="assets/weapon-${w}.png" alt=""><span class="mid"><b>${L('weapons')[w]}</b><small>${on ? L('startReady') : L('startDesc')}</small></span>` +
+      (on ? '<span class="max">✓</span>' : `<button class="buy${poor(c)}" data-sw="${w}">${starPrice(c)}</button>`) + '</div>';
+  }
+  document.getElementById('shopBody').innerHTML = h;
+}
+document.getElementById('shopBody').addEventListener('click', e => {
+  const b = e.target.closest('[data-skin],[data-up],[data-sw]'); if (!b) return;
+  const pay = n => { if (PRO.stars < n) { haptic('light'); return false; } PRO.stars -= n; sfx('pickup'); haptic('medium'); return true; };
+  if (b.dataset.skin) {
+    const id = b.dataset.skin;
+    if (!PRO.skins.includes(id)) { if (!pay(SKINS[id].price)) return; PRO.skins.push(id); }
+    PRO.skin = id; applySkin();
+  } else if (b.dataset.up) { const w = b.dataset.up, lv = upLv(w); if (lv >= 3 || !pay(UP_COST[lv])) return; PRO.up[w] = lv + 1; }
+  else if (b.dataset.sw) { if (!pay(START_COST[b.dataset.sw])) return; PRO.startW = b.dataset.sw; }
+  savePro(true); renderShop(); showStars();
+});
+function renderProgress() {
+  ensureDaily();
+  document.getElementById('progBal').textContent = PRO.stars;
+  let h = `<div class="streakBox"><img src="assets/streak.png" alt=""><span><b>${L('streakN')(Math.max(1, PRO.login.n))}</b><small>${L('streakHint')}</small></span></div>`;
+  h += `<h3>${L('daily')}</h3>`;
+  for (const q of PRO.daily.q) h += `<div class="item${q.done ? ' done' : ''}"><img class="wi" src="assets/quest.png" alt=""><span class="mid"><b>${L('quest')[q.id](q.g)}</b>` +
+    `<span class="bar"><i style="width:${Math.min(100, q.p / q.g * 100)}%"></i></span><small>${Math.min(q.p, q.g)}/${q.g}</small></span><span class="rew">${q.done ? '✓' : '+' + q.r + '⭐'}</span></div>`;
+  h += `<h3>${L('achs')} · ${Object.keys(PRO.ach).length}/${ACH.length}</h3><div class="achGrid">`;
+  for (const a of ACH) {
+    const got = PRO.ach[a.id], v = Math.min(achVal(a), a.goal), [name, desc] = L('ach')[a.id];
+    h += `<div class="ach${got ? ' got' : ''}"><img src="assets/ach-${got ? a.id : 'locked'}.png" alt=""><b>${name}</b><small>${desc}</small>` +
+      (got ? '' : `<span class="bar"><i style="width:${v / a.goal * 100}%"></i></span>`) + `<em>${got ? '✓ ' : ''}+${a.r}⭐</em></div>`;
+  }
+  document.getElementById('progBody').innerHTML = h + '</div>';
+}
+document.getElementById('toShop').onclick = () => { renderShop(); openScreen('shop'); };
+document.getElementById('toProgress').onclick = () => { renderProgress(); openScreen('progress'); };
+document.getElementById('shopBack').onclick = document.getElementById('progressBack').onclick = () => { showStars(); openScreen('start'); };
+// подарок за вход подряд (ответ 30): растёт до 7-го дня
+const GIFT = [10, 15, 20, 25, 30, 40, 60];
+let giftChecked = false;
+function checkLogin() {
+  if (giftChecked) return; giftChecked = true;
+  const today = dayStr(); if (PRO.login.last === today) return;
+  const n = PRO.login.last === dayStr(Date.now() - 864e5) ? PRO.login.n + 1 : 1, reward = GIFT[Math.min(n, 7) - 1];
+  document.getElementById('giftTitle').textContent = L('giftTitle')(n);
+  document.getElementById('giftDays').innerHTML = GIFT.map((g, i) => `<i class="${i < Math.min(n, 7) ? 'on' : ''}">${i + 1}</i>`).join('');
+  document.getElementById('giftImg').src = 'assets/gift-closed.png'; document.getElementById('giftImg').classList.remove('open');
+  document.getElementById('giftText').textContent = '';
+  const btn = document.getElementById('giftOpen'); btn.textContent = L('giftOpen');
+  btn.onclick = () => {
+    PRO.login = { last: today, n }; grant(reward); check(); savePro(true);
+    document.getElementById('giftImg').src = 'assets/gift-open.png'; document.getElementById('giftImg').classList.add('open');
+    document.getElementById('giftText').textContent = L('giftGot')(reward); sfx('pickup'); haptic('heavy');
+    btn.textContent = L('giftOk'); btn.onclick = () => document.getElementById('gift').classList.add('hidden');
+  };
+  document.getElementById('gift').classList.remove('hidden');
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) savePro(true); });
 
 // ---------- пауза и настройки ----------
 const $ = id => document.getElementById(id);
@@ -1341,6 +1677,14 @@ $('setDone').onclick = () => { $('settings').classList.add('hidden'); $(settings
 if (tg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9'))
   tg.CloudStorage.getItem(SET_KEY, (e, v) => { if (!e && v) { try { Object.assign(SET, JSON.parse(v)); localStorage.setItem(SET_KEY, v); applyLang(); useContent(); } catch (x) {} } });
 applyLang(); useContent();
+applySkin(); ensureDaily(); showStars();
+if (cloud()) {
+  tg.CloudStorage.getItem(PRO_KEY, (e, v) => {
+    try { if (!e && v) { const c = JSON.parse(v); if ((c.rev || 0) > PRO.rev) { PRO = Object.assign(proDef(), c); localStorage.setItem(PRO_KEY, v); applySkin(); ensureDaily(); showStars(); } } } catch (x) {}
+    checkLogin();
+  });
+  setTimeout(checkLogin, 2500);                      // облако не ответило — показываем подарок по локальным данным
+} else setTimeout(checkLogin, 300);
 
 // фон под стартовым экраном
 reset(); S.running = false;

@@ -82,6 +82,9 @@ const AUDIT = (JUMP) => {
     const fire = await page.locator('#fire').boundingBox();
     if (fire && (fire.width < 44 || fire.height < 44)) findings.push({ sev: 'high', area: 'UX', vp: tag, text: `Кнопка огня меньше 44px (${fire.width}×${fire.height})` });
 
+    // подарок за вход (этап 5) показывается при первом запуске за день: открываем и забираем
+    await page.waitForTimeout(500);
+    if (await page.isVisible('#gift')) { await page.screenshot({ path: path.join(OUT, `${tag}-0-gift.png`) }); await page.click('#giftOpen'); await page.waitForTimeout(300); await page.click('#giftOpen'); }
     await page.click('#play');
     await page.click('#lvlList .lvl');   // первый чат из списка
     await page.evaluate(BOT);

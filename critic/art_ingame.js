@@ -8,6 +8,7 @@ const ROOT = path.join(__dirname, '..'), OUT = path.join(__dirname, 'out');
   const pg = await b.newPage({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 1 });
   await pg.goto('file://' + path.join(ROOT, 'vverh-po-chatu', 'index.html'));
   await pg.waitForTimeout(500);
+  await pg.waitForTimeout(500); if (await pg.isVisible('#gift')) { await pg.click('#giftOpen'); await pg.waitForTimeout(200); await pg.click('#giftOpen'); }
   await pg.click('#play'); await pg.waitForTimeout(300); await pg.click('#lvlList .lvl'); await pg.waitForTimeout(600);
   // 1) все подборы в ряд, на тёмном фоне и на фоне белого пузыря
   const types = await pg.evaluate(() => {
