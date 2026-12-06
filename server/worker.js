@@ -1,4 +1,4 @@
-// Сервер «Вверх по чату» (Cloudflare Worker) — этап 8 «Деньги».
+// Сервер Chat Climber (Cloudflare Worker) — этап 8 «Деньги».
 // Что делает:
 //   POST /api/invoice  — счёт в Telegram Stars (XTR) на пакет звёздочек или донат; игрок проверяется по initData
 //   POST /api/sync     — отдаёт игроку оплаченные покупки и награды за приглашённых друзей
@@ -16,9 +16,9 @@ const CHANNEL = 'https://t.me/apka_lab';
 const REF_REWARD = 100;                     // звёздочек пригласившему за каждого нового игрока
 const TOP_N = 50, MAX_SCORE = 1e6, MAX_FRIENDS = 200;   // размер топа, предел очков, предел списка друзей
 const ITEMS = {                             // xtr — цена в Telegram Stars, stars — звёздочки в игре
-  pack_s:     { xtr: 25,  stars: 500,  ru: ['Мешочек звёздочек', '500 ⭐ в игре «Вверх по чату»'], en: ['Pouch of stars', '500 ⭐ in Chat Climber'] },
-  pack_m:     { xtr: 60,  stars: 1500, ru: ['Сундук звёздочек', '1500 ⭐ в игре «Вверх по чату»'], en: ['Chest of stars', '1500 ⭐ in Chat Climber'] },
-  pack_l:     { xtr: 130, stars: 4000, ru: ['Гора звёздочек', '4000 ⭐ в игре «Вверх по чату»'], en: ['Mountain of stars', '4000 ⭐ in Chat Climber'] },
+  pack_s:     { xtr: 25,  stars: 500,  ru: ['Мешочек звёздочек', '500 ⭐ в Chat Climber'], en: ['Pouch of stars', '500 ⭐ in Chat Climber'] },
+  pack_m:     { xtr: 60,  stars: 1500, ru: ['Сундук звёздочек', '1500 ⭐ в Chat Climber'], en: ['Chest of stars', '1500 ⭐ in Chat Climber'] },
+  pack_l:     { xtr: 130, stars: 4000, ru: ['Гора звёздочек', '4000 ⭐ в Chat Climber'], en: ['Mountain of stars', '4000 ⭐ in Chat Climber'] },
   donate_50:  { xtr: 50,  stars: 0, donate: true, ru: ['Спасибо разработчику', 'Поддержать игру и канал «Апка»'], en: ['Thank the developer', 'Support the game and the Apka channel'] },
   donate_150: { xtr: 150, stars: 0, donate: true, ru: ['Большое спасибо', 'Поддержать игру и канал «Апка»'], en: ['Big thanks', 'Support the game and the Apka channel'] },
   donate_500: { xtr: 500, stars: 0, donate: true, ru: ['Огромное спасибо', 'Поддержать игру и канал «Апка»'], en: ['Huge thanks', 'Support the game and the Apka channel'] },
@@ -93,7 +93,7 @@ export default {
             : `Payment question? Write to ${CHANNEL} or reply here with the purchase and date; we will sort it out and refund Stars if needed.` });
         } else if (m.text.startsWith('/start')) {
           await tgApi(env, 'sendMessage', { chat_id: m.chat.id, text: ru
-            ? '💬🔫 «Вверх по чату»: прыгай по переписке и расстреливай всё, что бесит.' : '💬🔫 Chat Climber: jump up the chat and shoot everything that annoys you.',
+            ? '💬🔫 Chat Climber: прыгай по переписке и расстреливай всё, что бесит.' : '💬🔫 Chat Climber: jump up the chat and shoot everything that annoys you.',
             reply_markup: { inline_keyboard: [[{ text: ru ? '▶️ Играть' : '▶️ Play', url: APP_LINK }], [{ text: ru ? '📣 Канал «Апка»' : '📣 Apka channel', url: CHANNEL }]] } });
         }
       }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Вверх по чату</title>
+<title>Chat Climber</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root {
@@ -214,7 +214,7 @@
     <h1 data-i="chats"></h1>
     <div id="lvlList"></div>
     <input type="file" id="customFile" accept=".json,.html,.htm,application/json,text/html" hidden>
-    <p class="note" id="customHelp" data-i="customHelp"></p>
+    <p class="note" id="customHelp" data-i="customHelp" hidden></p>
     <button class="btn ghost" id="lvlBack" data-i="menu"></button>
   </div>
 
@@ -299,7 +299,7 @@ function autoLang() {
 }
 let LANG = SET.lang === 'auto' ? autoLang() : SET.lang;
 const TXT = {
-  ru: { title: 'Вверх по чату', intro: 'Переписка разрослась на 3000 сообщений. Прыгай по ним наверх и расстреливай всё, что бесит.',
+  ru: { title: 'Chat Climber', intro: 'Переписка разрослась на 3000 сообщений. Прыгай по ним наверх и расстреливай всё, что бесит.',
     how1: 'веди пальцем, чтобы бежать', how2: 'стреляй по сообщениям и фото', how3: 'красные сообщения кусаются и стреляют, у каждого свой характер',
     how4: 'сбитое сообщение больше не держит', how5: 'подбирай оружие и бонусы: щит, магнит, страховку, «удалить у всех», +жизнь', how6: 'голосовые подкидывают выше, пунктирные исчезают после прочтения, пересланные ездят', play: 'Поехали', again: 'Ещё раз',
     share: 'Похвастаться', settings: 'Настройки', paused: 'Пауза', resume: 'Продолжить', menu: 'В меню', sound: 'Звуки', music: 'Музыка',
@@ -346,7 +346,7 @@ Object.assign(TXT.ru, {
   sendLink: '✈️ Отправить ссылку в Telegram', back: 'Назад', shareImg: '📤 Поделиться картинкой', saveImg: '💾 Сохранить картинку',
   cardHint: 'Удерживай картинку, чтобы сохранить её или переслать.', cardPts: 'очков', cardH: (h, k, st) => `Высота ${h} · сбито ${k} · ⭐ ${st}`,
   cardWin: c => `Прошёл чат «${c}»`, cardChat: c => `Чат «${c}»`, cardAsk: 'Обгонишь?', invite: '🤝 Позвать друга', inviteNote: 'Друг по твоей ссылке получит 50 ⭐ на старте, а ты — 100 ⭐, когда он зайдёт в игру.',
-  inviteText: 'Залезай в «Вверх по чату»: прыгай по переписке и расстреливай спам 💬🔫 По моей ссылке +50 ⭐ на старте', refGift: 'Подарок от друга', refTitle: '+50 ⭐ на старт',
+  inviteText: 'Залезай в Chat Climber: прыгай по переписке и расстреливай спам 💬🔫 По моей ссылке +50 ⭐ на старте', refGift: 'Подарок от друга', refTitle: '+50 ⭐ на старт',
   subscribe: 'Подписаться на канал', buyStars: 'Звёздочки за Telegram Stars', buyNote: 'Оплата звёздами Telegram прямо в игре. Покупка приходит сразу после оплаты.',
   donate: 'Поддержать игру', donateNote: 'Донат автору игры и канала «Апка». В игре ничего не меняет, кроме 💙 на главном экране.',
   items: { pack_s: ['Мешочек', '500 ⭐'], pack_m: ['Сундук', '1500 ⭐'], pack_l: ['Гора', '4000 ⭐'], donate_50: ['Спасибо', '50 Stars'], donate_150: ['Большое спасибо', '150 Stars'], donate_500: ['Огромное спасибо', '500 Stars'] },
@@ -488,29 +488,29 @@ CONTENT.en.DATES = ['Yesterday', 'Today', 'Monday', 'November 12', 'Friday', 'De
 // len — сколько сообщений в чате: длиннее чат, больше очков и сложнее босс
 const LEVELS = [
   { id: 'mom', ava: '👩', col: '#e17076', len: 50,
-    ru: { title: 'Мама', sub: 'Ты поел? Шапку надел?', names: ['Мама', 'Папа', 'Бабушка'],
+    ru: { title: 'Мамуля ❤️', sub: 'Ты поел? Шапку надел?', names: ['Мама', 'Папа', 'Бабушка'],
           boss: { who: 'Мама', text: 'ПОЧЕМУ НЕ БЕРЁШЬ ТРУБКУ' } },
-    en: { title: 'Mom', sub: 'Did you eat? Wear a hat!', names: ['Mom', 'Dad', 'Grandma'],
+    en: { title: 'Mommy ❤️', sub: 'Did you eat? Wear a hat!', names: ['Mom', 'Dad', 'Grandma'],
           boss: { who: 'Mom', text: 'WHY DON\'T YOU PICK UP' } }, bossHp: 22 },
   { id: 'work', ava: '💼', col: '#65aadd', len: 80,
-    ru: { title: 'Рабочий чат', sub: 'Коллеги, срочно на созвон', names: ['Света', 'Дима из IT', 'HR Оля'],
+    ru: { title: 'Отдел продаж', sub: 'Коллеги, срочно на созвон', names: ['Света', 'Дима из IT', 'HR Оля'],
           boss: { who: 'Начальник', text: 'Задержись сегодня, это 5 минут' } },
-    en: { title: 'Work chat', sub: 'Team, urgent call now', names: ['Kate', 'Dan from IT', 'HR Olivia'],
+    en: { title: 'Sales team', sub: 'Team, urgent call now', names: ['Kate', 'Dan from IT', 'HR Olivia'],
           boss: { who: 'Boss', text: 'Stay late today, it\'s 5 minutes' } }, bossHp: 32 },
   { id: 'house', ava: '🏢', col: '#7bc862', len: 110,
-    ru: { title: 'Домовой чат', sub: 'Кто опять сверлит в 7 утра?!', names: ['Кв. 12', 'Кв. 45', 'Кв. 7'],
+    ru: { title: 'Дом 15, подъезд 2', sub: 'Кто опять сверлит в 7 утра?!', names: ['Кв. 12', 'Кв. 45', 'Кв. 7'],
           boss: { who: 'Председатель', text: 'Собрание! Явка обязательна!' } },
-    en: { title: 'Building chat', sub: 'Who is drilling at 7am again?!', names: ['Apt 12', 'Apt 45', 'Apt 7'],
+    en: { title: 'Building 15, entrance 2', sub: 'Who is drilling at 7am again?!', names: ['Apt 12', 'Apt 45', 'Apt 7'],
           boss: { who: 'Chairman', text: 'Meeting! Attendance required!' } }, bossHp: 42 },
   { id: 'ex', ava: '💔', col: '#ee7aae', len: 140,
-    ru: { title: 'Бывший', sub: 'Привет. Не спишь?', names: ['Бывший', 'Подруга', 'Лена'],
+    ru: { title: 'Не отвечать', sub: 'Привет. Не спишь?', names: ['Бывший', 'Подруга', 'Лена'],
           boss: { who: 'Бывший', text: 'Я изменился, давай поговорим' } },
-    en: { title: 'Ex', sub: 'Hey. You up?', names: ['Ex', 'Bestie', 'Lena'],
+    en: { title: 'Do not answer', sub: 'Hey. You up?', names: ['Ex', 'Bestie', 'Lena'],
           boss: { who: 'Ex', text: 'I\'ve changed, let\'s talk' } }, bossHp: 52 },
   { id: 'spam', ava: '🤖', col: '#a695e7', len: 180,
-    ru: { title: 'Спам-рассылка', sub: 'Вы выиграли! Заберите приз', names: ['Акции', 'Розыгрыш', 'Бонусы'],
+    ru: { title: 'Супер Акции', sub: 'Вы выиграли! Заберите приз', names: ['Акции', 'Розыгрыш', 'Бонусы'],
           boss: { who: 'Спам-бот 3000', text: 'ПОДПИШИСЬ ПОДПИШИСЬ ПОДПИШИСЬ' } },
-    en: { title: 'Spam blast', sub: 'You won! Claim your prize', names: ['Deals', 'Giveaway', 'Bonuses'],
+    en: { title: 'Super Deals', sub: 'You won! Claim your prize', names: ['Deals', 'Giveaway', 'Bonuses'],
           boss: { who: 'Spam bot 3000', text: 'SUBSCRIBE SUBSCRIBE SUBSCRIBE' } }, bossHp: 65 },
 ];
 const PROG_KEY = 'vverh_levels';
@@ -523,6 +523,7 @@ let curLevel = 0;
 const lvT = (i = curLevel) => LEVELS[i][LANG];
 // ---------- «Свой чат»: экспорт Telegram Desktop читается только на телефоне (GAME_DESIGN, этап 2 «позже») ----------
 const BASE_N = LEVELS.length, CUSTOM_KEY = 'vverh_custom';
+const CUSTOM_ON = false;                     // режим «Свой чат» пока выключен (решение Сани 2026-12-06)
 let CUSTOM = null;
 const isCustom = (i = curLevel) => !!(LEVELS[i] && LEVELS[i].custom);
 const clip = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
@@ -588,7 +589,7 @@ function installCustom(c) {
   const len = Math.max(40, Math.min(200, c.msgs.length)), t = { title: c.title, sub: L('customMsgs')(c.msgs.length), names: c.names, boss: c.boss };
   LEVELS[BASE_N] = { id: 'custom', custom: true, ava: '📂', col: '#6ec9cb', len, ru: t, en: t, bossHp: 20 + Math.round(len / 5) };
 }
-try { const c = JSON.parse(localStorage.getItem(CUSTOM_KEY) || 'null'); if (c && c.msgs) installCustom(c); } catch (e) {}
+if (CUSTOM_ON) try { const c = JSON.parse(localStorage.getItem(CUSTOM_KEY) || 'null'); if (c && c.msgs) installCustom(c); } catch (e) {}
 const alertMsg = m => { try { tg.showAlert(m); } catch (e) { alert(m); } };
 function loadCustomFile(f) {
   if (!f) return;
@@ -1790,6 +1791,7 @@ function renderLevels() {
     if (open) b.onclick = () => { curLevel = i; start(); };
     box.appendChild(b);
   });
+  if (!CUSTOM_ON) return;
   const nb = document.createElement('button'); nb.className = 'lvl';      // загрузить свою переписку
   nb.innerHTML = `<span class="ava" style="background:var(--bg)">📂</span><span class="mid"><b></b><small></small></span>`;
   nb.querySelector('b').textContent = CUSTOM ? L('customNew') : L('customLoad');
