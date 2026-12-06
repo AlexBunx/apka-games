@@ -174,7 +174,7 @@ let LANG = SET.lang === 'auto' ? autoLang() : SET.lang;
 const TXT = {
   ru: { title: 'Вверх по чату', intro: 'Переписка разрослась на 3000 сообщений. Прыгай по ним наверх и расстреливай всё, что бесит.',
     how1: 'веди пальцем, чтобы бежать', how2: 'стреляй по сообщениям и фото', how3: 'красные сообщения кусаются, их только сбивать',
-    how4: 'сбитое сообщение больше не держит', how5: 'из сбитых выпадает оружие: 💥 🌀 ⚡ 🚀', play: 'Поехали', again: 'Ещё раз',
+    how4: 'сбитое сообщение больше не держит', how5: 'подбирай дробовик, автомат, лазер и ракетницу', play: 'Поехали', again: 'Ещё раз',
     share: 'Похвастаться', settings: 'Настройки', paused: 'Пауза', resume: 'Продолжить', menu: 'В меню', sound: 'Звук',
     vibro: 'Вибрация', lang: 'Язык', auto: 'Авто', ok: 'Готово', hint: 'Веди пальцем влево-вправо · жми огонь',
     best: 'Рекорд', fell: 'Улетел вниз', killed: 'Тебя добили сообщения', stats: (h, k) => `Высота ${h} · сбито бесячих: ${k}`,
@@ -186,7 +186,7 @@ const TXT = {
     weapons: { pistol: 'Пистолет', shotgun: 'Дробовик', smg: 'Автомат', laser: 'Лазер', rocket: 'Ракеты' } },
   en: { title: 'Chat Climber', intro: 'The chat has grown to 3000 messages. Jump up them and shoot down everything that annoys you.',
     how1: 'slide your finger to run', how2: 'shoot messages and photos', how3: 'red messages bite, shoot them down',
-    how4: 'a shot message no longer holds you', how5: 'shot messages drop weapons: 💥 🌀 ⚡ 🚀', play: 'Play', again: 'Again',
+    how4: 'a shot message no longer holds you', how5: 'pick up the shotgun, SMG, laser, and rocket launcher', play: 'Play', again: 'Again',
     share: 'Brag', settings: 'Settings', paused: 'Paused', resume: 'Resume', menu: 'Menu', sound: 'Sound',
     vibro: 'Vibration', lang: 'Language', auto: 'Auto', ok: 'Done', hint: 'Slide left-right · hold fire',
     best: 'Best', fell: 'You fell down', killed: 'The messages got you', stats: (h, k) => `Height ${h} · annoying ones shot: ${k}`,
@@ -195,7 +195,7 @@ const TXT = {
     chatEnd: 'End of chat', msgs: n => `${n} messages`, locked: '🔒', done: '✓', boss: 'BOSS',
     winStats: (k, b) => `Annoying ones shot: ${k} · chat bonus: +${b}`, lastChat: 'That was the last chat. More coming soon!',
     sky: ['☀️ Morning', '🌤️ Day', '🌇 Evening', '🌙 Night', '🌌 Deep night'],
-    weapons: { pistol: 'Pistol', shotgun: 'Shotgun', smg: 'SMG', laser: 'Laser', rocket: 'Rockets' } },
+    weapons: { pistol: 'Pistol', shotgun: 'Shotgun', smg: 'SMG', laser: 'Laser', rocket: 'Rocket launcher' } },
 };
 const L = k => TXT[LANG][k];
 function applyLang() {
@@ -382,7 +382,7 @@ const WEAPONS = {
   shotgun: { icon: '💥', name: 'Дробовик', cd: .3,  dur: 10 },
   smg:     { icon: '🌀', name: 'Автомат',  cd: .055, dur: 8 },
   laser:   { icon: '⚡', name: 'Лазер',    cd: .1,  dur: 8 },
-  rocket:  { icon: '🚀', name: 'Ракеты',   cd: .45, dur: 10 },
+  rocket:  { icon: '🚀', name: 'Ракетница',   cd: .45, dur: 10 },
 };
 const DROPS = ['shotgun', 'smg', 'laser', 'rocket'];
 
@@ -802,14 +802,27 @@ function drawPlayer(p) {
     const [hx, hy] = HAND[f];
     if (S.fireFrame > 0) drawBlaster(hx - 22, hy - 68);
     ctx.restore();
-    if (S.muzzle > 0) {                                    // вспышка у дула бластера
-      const k = S.muzzle / .07;
+    if (S.muzzle > 0) {                                    // short pixel flash by weapon type
       const mx = p.x + p.w / 2 + (HAND[f][0] - 22 + 1.5) * sc * (p.face < 0 ? -1 : 1), my = p.y + p.h + kick + (HAND[f][1] - 68 - 12) * sc;
-      ctx.save(); ctx.globalAlpha = k;
-      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(mx, my, 5 + 3 * k, 0, 7); ctx.fill();
-      ctx.strokeStyle = '#2ef2f2'; ctx.lineWidth = 2; ctx.beginPath();
-      for (const a of [-2.1, -1.8, -1.57, -1.34, -1.04]) { ctx.moveTo(mx + Math.cos(a) * 5, my + Math.sin(a) * 5); ctx.lineTo(mx + Math.cos(a) * (12 + 8 * k), my + Math.sin(a) * (12 + 8 * k)); }
-      ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.globalAlpha = S.muzzle / .07; ctx.imageSmoothingEnabled = false;
+      if (S.weapon === 'rocket') {
+        ctx.fillStyle = '#ff9d2e'; ctx.fillRect(mx - 2, my - 9, 4, 9);
+        ctx.fillStyle = '#c8961e'; ctx.fillRect(mx - 4, my - 5, 2, 4); ctx.fillRect(mx + 2, my - 5, 2, 4);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(mx - 1, my - 8, 2, 4);
+      } else if (S.weapon === 'laser') {
+        ctx.fillStyle = '#2ef2f2'; ctx.fillRect(mx - 2, my - 13, 4, 13);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(mx - 1, my - 11, 2, 9);
+      } else if (S.weapon === 'shotgun') {
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(mx - 4, my - 8, 8, 6);
+        ctx.fillStyle = '#c8961e'; ctx.fillRect(mx - 6, my - 4, 2, 3); ctx.fillRect(mx + 4, my - 4, 2, 3);
+        ctx.fillStyle = '#2ef2f2'; ctx.fillRect(mx - 1, my - 12, 2, 4);
+      } else {
+        const rapid = S.weapon === 'smg';
+        ctx.fillStyle = rapid ? '#2ef2f2' : '#a81818'; ctx.fillRect(mx - 2, my - (rapid ? 7 : 9), 4, rapid ? 7 : 9);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(mx - 1, my - 6, 2, 4);
+        ctx.fillStyle = '#2ef2f2'; ctx.fillRect(mx - 4, my - 4, 2, 2); ctx.fillRect(mx + 2, my - 4, 2, 2);
+      }
+      ctx.restore();
     }
     return;
   }
